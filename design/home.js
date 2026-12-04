@@ -1,0 +1,131 @@
+const records = readLedger();
+const get = id => document.getElementById(id);
+const dialog = document.querySelector('dialog');
+let expanded = location.hash === '#records';
+let accountFilter = 'All accounts';
+let currentRecord = null;
+function recordStamp(record) {
+  return record.dateTime || '2026-12-' + String(record.day).padStart(2,'0');
+}
+function categoryName(record) {
+  if (record.label) return record.label;
+  if (Object.hasOwn(categoryPaths, record.title)) return record.title;
+  return {Food:'Groceries', Travel:'Train fare'}[record.category] || record.category;
+}
+function showDetail(record) {
+  currentRecord = record;
+  get('edit-record').hidden=record.category==='Opening';
+  showCategory(get('detail-category'), categoryName(record));
+  get('detail-amount').textContent = (hidden || record.destination ? '' : record.cents < 0 ? '−' : '+') + money(Math.abs(record.cents)) + ' LKR';
+  const items = [['Account',record.account],['To account',record.destination],['Category',record.category],['Date',recordStamp(record).replace('T',' · ')],['Note',record.title],...Object.entries(record.metadata||{}).filter(([key,value])=>value&&!['Note','Date','Time','receiptKey'].includes(key))];
+  get('detail-fields').replaceChildren();
+  for (const [label,value] of items) {
+    if (!value) continue;
+    const term = document.createElement('dt'), detail = document.createElement('dd');
+    term.textContent = label; detail.textContent = value;
+    get('detail-fields').append(term,detail);
+  }
+  get('detail').showModal();
+}
+get('back-records').onclick = () => get('detail').close();
+let hidden = displayPreferences.masked;
+
+function money(cents) {
+  if (hidden) return '••••';
+  return (cents / 100).toLocaleString('en-GB', {maximumFractionDigits: 2});
+}
+function render() {
+  for (const el of document.querySelectorAll('[data-bank]')) el.hidden = !bankEnabled;
+  const balances = {...opening};
+  const spent = {Food: 0, Travel: 0, Other: 0};
+  for (const record of records) {
+    balances[record.account] += record.cents;
+    if (record.category === 'Transfer') balances[record.destination] -= record.cents;
+    else if (record.category !== "Opening" && record.cents < 0) spent[record.category] -= record.cents;
+  }
+  get('cash').textContent = money(balances.Cash);
+  get('bank').textContent = money(balances.Bank);
+  get('balance').textContent = money(balances.Cash + balances.Bank);
+  const total = Object.values(spent).reduce((sum, cents) => sum + cents, 0);
+  get('total').textContent = 'LKR ' + money(total);
+  get('bar').replaceChildren();
+  get('legend').replaceChildren();
+  for (const [category, cents] of Object.entries(spent)) {
+    const percentage = total ? cents * 100 / total : 0;
+    const segment = document.createElement('span');
+    segment.style.flexGrow = cents;
+    segment.style.backgroundColor = shades[category];
+    get('bar').append(segment);
+    const label = document.createElement('span');
+    label.style.flexBasis = percentage + '%';
+    label.textContent = category + ' ' + Math.round(percentage) + '%';
+    get('legend').append(label);
+  }
+  get('list').replaceChildren();
+  const query = get('query').value.trim().toLowerCase();
+  const visible = expanded ? records.filter(r =>
+    (accountFilter === 'All accounts' || r.account === accountFilter || r.destination === accountFilter)
+    && [r.title,r.category,categoryName(r),r.account,r.destination].join(' ').toLowerCase().includes(query)
+  ).sort((a,b) => recordStamp(b).localeCompare(recordStamp(a))) : records.slice(0,3);
+  let day = '';
+  if (!visible.length) get('list').textContent = 'No matching records.';
+  for (const record of visible) {
+    const stamp = recordStamp(record).slice(0,10);
+    if (expanded && stamp !== day) {
+      const heading = document.createElement('li');
+      heading.className = 'group-day';
+      heading.textContent = new Date(stamp+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+      get('list').append(heading); day = stamp;
+    }
+    const row = document.createElement('li');
+    const description = document.createElement('div');
+    description.textContent = record.title;
+    const meta = document.createElement('span');
+    meta.className = 'meta';
+    const route = record.destination ? record.account + ' → ' + record.destination : record.account;
+    const when = record.dateTime ? new Date(record.dateTime).toLocaleString('en-GB', {day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : record.day + ' Dec 2026';
+    meta.textContent = [route, record.label, when].filter(Boolean).join(' · ');
+    const amount = document.createElement('span');
+    amount.className = 'value';
+    amount.textContent = hidden ? money(record.cents) : (record.destination ? '' : record.cents < 0 ? '−' : '+') + money(Math.abs(record.cents));
+    description.append(meta);
+    const button = document.createElement('button');
+    button.className = 'record-row';
+    button.onclick = () => showDetail(record);
+    button.append(categoryIcon(categoryName(record)), description, amount);
+    row.append(button);
+    get('list').append(row);
+  }
+  try {
+    get('home-trend').replaceChildren(ledgerCharts.series('Balance over time',ledgerCharts.summarize(records,'All dates','All accounts'),hidden));
+  } catch { get('home-trend').textContent = 'Balance history unavailable.'; }
+}
+function setListView() {
+  if(expanded)quickLinks.visit("records");
+
+  document.body.classList.toggle('records-view',expanded);
+  get('record-filters').hidden = !expanded;
+  get('expand').setAttribute('aria-expanded', expanded);
+  get('expand').textContent = expanded ? 'Back to Home' : 'View all';
+  get('records-title').textContent = expanded ? 'All records' : 'Recent records';
+  render();
+  quickLinks.renderHome();
+};
+get('expand').onclick = () => { expanded = !expanded; setListView(); };
+get('query').oninput = render;
+for (const chip of document.querySelectorAll('.chips button')) {
+  chip.onclick = () => {
+    accountFilter = chip.textContent;
+    for (const item of chip.parentElement.children) item.setAttribute('aria-pressed',String(item === chip));
+    render();
+  };
+}
+function refreshPrivacy() {
+  if (hidden === displayPreferences.masked) return;
+  hidden = displayPreferences.masked;
+  render();
+  if (get('detail').open && currentRecord) showDetail(currentRecord);
+}
+window.addEventListener('pageshow', refreshPrivacy);
+window.addEventListener('storage', refreshPrivacy);
+setListView();

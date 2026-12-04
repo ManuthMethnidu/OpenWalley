@@ -1,0 +1,95 @@
+@font-face {
+  font-family: Bricolage;
+  src: url(fonts/bricolage.ttf);
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: DM;
+  src: url(fonts/dm-sans.ttf);
+  font-weight: 100 1000;
+  font-display: swap;
+}
+:root {
+  color-scheme: light dark;
+  --gray-0: #fff;
+  --gray-50: #f2f2f2;
+  --gray-100: #e6e6e6;
+  --gray-200: #d1d1d1;
+  --gray-300: #bcbcbc;
+  --gray-400: #aaa;
+  --gray-500: #808080;
+  --gray-600: #777;
+  --gray-700: #535353;
+  --gray-750: #484848;
+  --gray-800: #303030;
+  --gray-900: #171717;
+  --gray-950: #151515;
+
+  --page: var(--gray-0);
+  --surface: var(--gray-100);
+  --ink: var(--gray-900);
+  --quiet: var(--gray-700);
+  --rule: var(--gray-200);
+  --card-edge: var(--gray-500);
+  --hover: #343434;
+  --food: #333;
+  --travel: var(--gray-600);
+  --other: var(--gray-400);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space: var(--space-2);
+  --radius: 6px;
+  --tap: 44px;
+  --row-edge: 22px;
+  --row-blur: 3px;
+  --heading: Bricolage, sans-serif;
+  --body: DM, sans-serif;
+  --type-display: 650 clamp(44px, 8vw, 84px)/1.08 var(--heading);
+  --type-section: 650 24px/1.25 var(--heading);
+  --type-body: 400 16px/1.5 var(--body);
+  --type-action: 550 15px/1.33 var(--body);
+  --type-caption: 400 13px/1.4 var(--body);
+  --action-fill: var(--ink);
+  --action-text: var(--page);
+  --field-edge: var(--card-edge);
+  --control-radius: 5px;
+  --focus-ring: 2px solid var(--ink);
+
+  font: 16px var(--body);
+  color: var(--ink);
+  background: var(--page);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: var(--gray-950);
+    --surface: var(--gray-800);
+    --ink: var(--gray-50);
+    --quiet: var(--gray-300);
+    --rule: var(--gray-750);
+    --hover: #d4d4d4;
+    --food: #ddd;
+    --travel: var(--gray-400);
+    --other: var(--gray-600);
+  }
+}
+:root[data-theme="dark"] {
+  --page: var(--gray-950);
+  --surface: var(--gray-800);
+  --ink: var(--gray-50);
+  --quiet: var(--gray-300);
+  --rule: var(--gray-750);
+  --hover: #d4d4d4;
+  --food: #ddd;
+  --travel: var(--gray-400);
+  --other: var(--gray-600);
+}

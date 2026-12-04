@@ -1,0 +1,2 @@
+cryptography>=44,<51
+google-auth[requests]>=2.29,<3

@@ -1,0 +1,1 @@
+{"name":"openwalley","private":true,"scripts":{"build:charts":"esbuild charts/geometry.ts --bundle --format=iife --global-name=BklitGeometry --minify --outfile=design/screens/vendor/chart-geometry.js"},"dependencies":{"d3-shape":"3.2.1"},"devDependencies":{"esbuild":"0.28.2"}}

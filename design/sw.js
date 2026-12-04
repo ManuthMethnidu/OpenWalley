@@ -1,0 +1,35 @@
+const cacheName = 'openwalley-shell-v2';
+const files = [
+  'index.html','home.html','screens.html','sync.html','quick-settings.html','feedback-settings.html',
+  'home.css','onboarding.css','tokens.css','screens/screens.css','manifest.webmanifest',
+  'brand/icon-192.png','brand/icon-512.png','brand/mark.svg','brand/app-icon.svg',
+  'fonts/bricolage.ttf','fonts/dm-sans.ttf','trial-config.js','brand-intro.js','onboarding.js','import-records.js',
+  'theme.js','scroll-row.js','ledger-data.js','analytics.js','category-icons.js','quick-links.js','device-feedback.js',
+  'entry.js','home.js','sync.js','quick-settings.js','screens/app.js','screens/catalog.js',
+  'screens/categories.js','screens/receipts.js','screens/vendor/chart-geometry.js','screens/vendor/qrcode.js'
+];
+const assets = new Set(files.map(path => new URL(path,self.registration.scope).href));
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll([...assets])));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) if (key.startsWith('openwalley-shell-') && key !== cacheName) await caches.delete(key);
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
+  url.search = '';
+  if (event.request.method !== 'GET' || !assets.has(url.href)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(cacheName);
+    try {
+      const response = await fetch(event.request);
+      if (response.ok && !response.redirected) await cache.put(url.href,response.clone());
+      return response;
+    } catch {
+      return await cache.match(url.href) || Response.error();
+    }
+  })());
+});

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Design system · OpenWalley</title>
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="brand/app-icon.svg">
+  <link rel="apple-touch-icon" href="brand/touch-icon.png">
+  <link rel="stylesheet" href="home.css?v=6">
+  <link rel="stylesheet" href="system.css?v=6">
+</head>
+<body>
+<header><div class="mast"><a class="identity home-link" href="home.html">OpenWalley</a><a class="menu-entry hamburger" href="screens.html#menu" aria-label="Open menu"><span aria-hidden="true"></span></a></div></header>
+<main class="library">
+  <h1>Design system</h1>
+  <scroll-row><nav class="contents" aria-label="Design system sections">
+    <a href="#identity">Identity</a><a href="#foundations">Foundations</a><a href="#controls">Controls</a>
+    <a href="#patterns">Ledger patterns</a><a href="#states">Feedback</a><a href="#assets">Assets</a>
+  </nav></scroll-row>
+  <section id="identity">
+    <h2>Identity</h2>
+    <figure class="identity-board">
+      <div class="logo-proof"><img src="brand/lockup.svg" alt="OpenWalley folded-ledger logo"></div>
+      <div class="reverse-proof"><img src="brand/mark-reverse.svg" alt="Folded-ledger mark in white"></div>
+      <figcaption>Horizontal signature <span>Reversed mark</span></figcaption>
+    </figure>
+    <p>The two pages meet at an open spine. A second edge on the right gives the mark the thickness of a wallet. Pair it with the name in headers and use the mark alone for app icons.</p>
+    <div class="size-strip">
+      <img src="brand/app-icon.svg" width="48" height="48" alt="App icon at 48 pixels">
+      <img src="brand/app-icon.svg" width="32" height="32" alt="App icon at 32 pixels">
+      <img src="brand/app-icon.svg" width="16" height="16" alt="App icon at 16 pixels">
+      <span>48 / 32 / 16 px</span>
+    </div>
+    <p class="caption">Give the mark at least a quarter of its width in clear space. Use the supplied outlined signature for exports.</p>
+  </section>
+  <section id="foundations">
+    <h2>Foundations</h2>
+    <h3>Surfaces &amp; contrast</h3>
+    <div class="swatches">
+      <span><i style="--swatch:var(--page)"></i>Canvas</span><span><i style="--swatch:var(--surface)"></i>Card</span>
+      <span><i style="--swatch:var(--rule)"></i>Divider</span><span><i style="--swatch:var(--card-edge)"></i>Control edge</span>
+      <span><i style="--swatch:var(--quiet)"></i>Secondary text</span><span><i style="--swatch:var(--ink)"></i>Ink</span>
+    </div>
+    <p>Use ink and secondary text for reading. Give selectable cards a solid edge, and use the lighter divider between rows.</p>
+    <h3>Type scale</h3>
+    <dl class="type-scale">
+      <div><dt>Balance · Bricolage 650</dt><dd class="display">84,250 <small>LKR</small></dd></div>
+      <div><dt>Heading · Bricolage 650</dt><dd class="section-type">Recent records</dd></div>
+      <div><dt>Paragraph · DM Sans 400</dt><dd>Your cash and bank accounts appear together. Open a record to see when and where you spent it.</dd></div>
+      <div><dt>Action · DM Sans 550</dt><dd class="action-type">Save record</dd></div>
+      <div><dt>Caption · DM Sans 400</dt><dd class="caption">Cash · 2 December</dd></div>
+    </dl>
+    <h3>Spacing &amp; layout</h3>
+    <div class="ruler" aria-label="Spacing scale in pixels"><span style="--n:4">4</span><span style="--n:8">8</span><span style="--n:12">12</span><span style="--n:16">16</span><span style="--n:24">24</span><span style="--n:32">32</span></div>
+    <p>Use 8 px between related controls and 24–32 px between groups. Stack tasks in one column on phones. At 800 px, Home can place the records list beside the balance.</p>
+    <h3 id="category-icons">Category icons</h3>
+    <div class="icon-specimens"></div>
+    <p class="caption">Each 22 px icon inherits its label’s color. Use the visible name for selection and search.</p>
+  </section>
+  <section id="controls">
+    <h2>Controls</h2>
+    <div class="pair">
+      <div>
+        <h3>Record type</h3>
+        <fieldset class="modes"><legend>Example record type</legend>
+          <label><input type="radio" name="kind" value="income"><span>Income</span></label>
+          <label><input type="radio" name="kind" value="expense" checked><span>Expense</span></label>
+          <label><input type="radio" name="kind" value="transfer"><span>Transfer</span></label>
+        </fieldset>
+        <label>Amount in LKR<input id="draft-amount" inputmode="decimal" value="2450" aria-describedby="draft-help"></label>
+        <p id="draft-help" class="caption">Use up to two decimal places.</p>
+        <label for="sample-note">Note<input id="sample-note" placeholder="Weekly groceries"></label>
+        <button class="secondary" id="choose-category" type="button" aria-haspopup="dialog">Category · Groceries</button>
+        <div id="transfer-example" hidden><span class="caption">Transfer route</span><div class="row"><span id="transfer-route">Cash → Bank</span><button id="swap-route" class="secondary" type="button">Swap accounts</button></div></div>
+      </div>
+      <div>
+        <h3>Actions &amp; preferences</h3>
+        <div class="draft-proof"><span id="draft-context">Cash · Groceries</span><strong id="draft-total">−2,450 LKR</strong></div>
+        <div class="actions"><button class="primary" id="save-example" type="button">Save example</button></div>
+        <p id="example-status" role="status" class="caption">This example stays on this page.</p>
+        <label class="quick-option"><input type="checkbox" checked>Show recent destinations</label>
+        <p class="caption">Example preference for this page.</p>
+      </div>
+    </div>
+    <p>Use a segmented control for a short fixed choice. Open a searchable picker for a longer list. Keep Cancel within thumb reach and return focus to the opener.</p>
+  </section>
+  <section id="patterns">
+    <h2>Ledger patterns</h2>
+    <div class="pair">
+      <div>
+        <h3>Accounts</h3>
+        <div class="accounts"><div>Cash<strong>12,250</strong></div><div>Bank<strong>72,000</strong></div></div>
+        <h3>Spending</h3>
+        <div class="bar-specimen" aria-hidden="true"><i></i><i></i><i></i></div>
+        <ul class="legend"><li>Food <b>60%</b></li><li>Travel <b>25%</b></li><li>Other <b>15%</b></li></ul>
+      </div>
+      <div>
+        <h3>Record row</h3>
+        <div class="example-record"><span data-icon="Groceries"></span><div>Weekly groceries<small>Cash · Groceries</small></div><strong>−2,450 <small>LKR</small></strong></div>
+        <p>Align amounts on the right. Keep the currency visible, use + for income and − for expenses, and name both accounts for transfers.</p>
+      </div>
+    </div>
+    <h3>Add record</h3>
+    <p>Enter the amount first. Keep account and category close to the keypad. More details holds the note, date, and optional fields. A transfer replaces the category with the receiving account.</p>
+    <scroll-row><div class="links"><a href="home.html#add-record">Open calculator</a><a href="record-patterns.html">Picker, date &amp; transfer</a><a href="record-entry.png">Reference layout</a></div></scroll-row>
+    <h3 id="button-rows">Horizontal button rows</h3>
+    <scroll-row class="row-specimen"><nav class="quick-example" aria-label="Example quick links">
+      <a href="screens.html#118">Planned payments</a><a href="screens.html#3">Accounts</a>
+      <a href="screens.html#85">Goals</a><a href="screens.html#96">Debts</a>
+    </nav></scroll-row>
+    <p>Keep related buttons in one row. Swipe across the example or tab between links. A soft edge shows where more choices are available.</p>
+    <h3>Navigation &amp; charts</h3>
+    <div id="example-chart"></div>
+    <p>Home quick links put pinned destinations before recent ones. In reports, keep the date range and account visible, label the selected value, and offer keyboard access to points on the trend line.</p>
+    <scroll-row><div class="links"><a href="home.html#home-trend">Balance history</a><a href="quick-settings.html">Quick link settings</a><a href="records-dark.png">Dark records board</a></div></scroll-row>
+  </section>
+  <section id="states">
+    <h2>Feedback &amp; accessibility</h2>
+    <dl class="state-list">
+      <div><dt>Empty</dt><dd>No records this month.</dd></div>
+      <div><dt>Loading</dt><dd>Syncing records…</dd></div>
+      <div><dt>Success</dt><dd>Record added.</dd></div>
+      <div><dt>Connection error</dt><dd>Couldn’t reach the sync service. Try again.</dd></div>
+    </dl>
+    <label for="sample-invalid">Amount in LKR<input id="sample-invalid" value="0" inputmode="decimal" aria-invalid="true" aria-describedby="amount-help"></label>
+    <p id="amount-help" class="field-help">Enter an amount above zero.</p>
+    <p>Keep a failed entry in place. Announce the result of saving in a status region. Use visible text for every outcome, including when sound or vibration is off.</p>
+    <p class="caption">Interactive targets are at least 44 px high. Keyboard focus uses a 2 px outline. A successful save can trigger a brief phone vibration or an optional desktop tone.</p>
+    <scroll-row><div class="links"><a href="feedback-settings.html">Sound &amp; vibration settings</a></div></scroll-row>
+  </section>
+  <section id="assets">
+    <h2>Assets</h2>
+    <div class="downloads">
+      <div><h3>Logo files</h3><a download href="brand/mark.svg">Black mark · SVG</a><a download href="brand/mark-reverse.svg">White mark · SVG</a><a download href="brand/lockup.svg">Horizontal signature · SVG</a><a download href="brand/lockup-reverse.svg">Reversed signature · SVG</a><a download href="brand/app-icon.svg">App icon · SVG</a><a download href="brand/touch-icon.png">Touch icon · PNG</a></div>
+      <div><h3>Foundations</h3><a href="tokens.css">Theme tokens · CSS</a><a download href="brand/identity-preview.png">Logo preview · PNG</a><a href="category-icons.js">Category icon source</a><a href="fonts/bricolage.ttf">Bricolage Grotesque</a><a href="fonts/bricolage-license.txt">Bricolage font license</a><a href="fonts/dm-sans.ttf">DM Sans</a><a href="fonts/dm-sans-license.txt">DM Sans font license</a></div>
+      <div><h3>Design boards</h3><a href="style-guide.png">Light specimens</a><a href="style-guide-dark.png">Dark specimens</a><a href="records-light.png">Records list &amp; detail</a><a href="record-entry-dark.png">Dark calculator</a></div>
+    </div>
+  </section>
+</main>
+<dialog id="picker" aria-labelledby="picker-title">
+  <div class="row"><h2 id="picker-title">Category</h2><form method="dialog"><button>Cancel</button></form></div>
+  <label>Search categories<input type="search" id="category-search"></label>
+  <div id="category-options"></div>
+  <p id="no-categories" hidden role="status">No matching categories.</p>
+</dialog>
+<script src="screens/vendor/chart-geometry.js"></script><script src="analytics.js?v=6"></script>
+<script src="category-icons.js"></script><script src="scroll-row.js"></script><script src="theme.js?v=5"></script><script src="system.js"></script>
+</body>
+</html>

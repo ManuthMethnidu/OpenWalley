@@ -1,0 +1,9 @@
+.vercel/
+node_modules/
+
+# Original phone reference captures
+/SS/
+__pycache__/
+.env
+.env.*
+!.env.example

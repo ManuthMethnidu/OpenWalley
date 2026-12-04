@@ -1,0 +1,219 @@
+const form = document.getElementById('entry');
+const fields = form.elements;
+const message = get('entry-message');
+let left = null;
+let operation = '';
+let fresh = false;
+
+function resetCalculation() {
+  left = null;
+  operation = '';
+  fresh = false;
+  message.textContent = '';
+}
+function readAmount() {
+  const raw = fields.amount.value.trim().replace(',', '.');
+  if (!/^\d{1,9}(\.\d{0,2})?$/.test(raw)) return null;
+  const [whole, fraction = ''] = raw.split('.');
+  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+}
+function calculate() {
+  const right = readAmount();
+  if (right === null || (operation === '÷' && right === 0)) return false;
+  const results = {'+': left + right, '−': left - right, '×': Math.round(left * right / 100), '÷': Math.round(left * 100 / right)};
+  const result = results[operation];
+  if (!Number.isSafeInteger(result) || result < 0 || result >= 100000000000) return false;
+  fields.amount.value = (result / 100).toFixed(2);
+  resetCalculation();
+  fresh = true;
+  return true;
+}
+function press(key) {
+  if (['+', '−', '×', '÷', '='].includes(key)) {
+    if (operation && (!fresh || key === '=')) {
+      if (fresh || !calculate()) {
+        message.textContent = 'Enter a valid second amount.';
+        return;
+      }
+    }
+    if (key === '=') return;
+    left = readAmount();
+    if (left === null) { message.textContent = 'Enter an amount first.'; return; }
+    operation = key;
+    fresh = true;
+    message.textContent = fields.amount.value + ' ' + key;
+    return;
+  }
+  const previous = fresh ? '' : fields.amount.value;
+  fresh = false;
+  let next = key === '⌫' ? previous.slice(0, -1) : previous + key;
+  if (next === '.') next = '0.';
+  if (/^\d{0,9}(\.\d{0,2})?$/.test(next)) fields.amount.value = next;
+}
+for (const key of ['7','8','9','÷','4','5','6','×','1','2','3','−','.','0','⌫','+','=']) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = key;
+  if (key === '⌫') button.setAttribute('aria-label','Backspace');
+  button.onclick = () => { press(key); updateReceivingAmount(); };
+  form.querySelector('.keypad').append(button);
+}
+const groups = {Food: ['Groceries', 'Restaurants'], Travel: ['Train fare', 'Bus fare'], Other: ['Housing', 'Shopping', 'Other']};
+let selectedCategory, pendingCategory, draftDate;
+const dateForm = get('date-form');
+function updateReceivingAmount() {
+  get('receives').textContent = fields.destination.value + ' receives ' + money(readAmount() || 0) + ' LKR';
+}
+function updateMode() {
+  const transfer = fields.kind.value === 'Transfer';
+  get('category-field').hidden = fields.kind.value !== 'Expense';
+  get('destination-field').hidden = !transfer;
+  get('receives').hidden = !transfer;
+  get('account-label').textContent = transfer ? 'From account' : 'Account';
+  get('save').textContent = editing ? 'Save changes' : transfer ? 'Save transfer' : 'Save record';
+  updateReceivingAmount();
+}
+form.onchange = updateMode;
+fields.amount.oninput = () => { fresh = false; updateReceivingAmount(); };
+function showSummary(panel) {
+  const sign = {Expense:'−',Income:'+',Transfer:''}[fields.kind.value];
+  panel.querySelector('.draft-summary').textContent = sign + money(readAmount() || 0) + ' LKR · ' + fields.account.value;
+}
+function categoryButton(name) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  showCategory(button, name);
+  button.setAttribute('aria-pressed', String(name === pendingCategory));
+  button.onclick = () => { pendingCategory = name; drawChoices(); };
+  return button;
+}
+function drawChoices() {
+  const query = get('search-category').value.trim().toLowerCase();
+  get('frequent').hidden = Boolean(query);
+  get('shortcuts').replaceChildren(...['Groceries','Train fare'].map(categoryButton));
+  const choices = get('choices');
+  choices.replaceChildren();
+  for (const [group, names] of Object.entries(groups)) {
+    const matches = names.filter(name => (group + ' ' + name).toLowerCase().includes(query));
+    if (!matches.length) continue;
+    const heading = document.createElement('h3');
+    heading.textContent = group;
+    choices.append(heading, ...matches.map(categoryButton));
+  }
+  if (!choices.childElementCount) choices.textContent = 'No matching categories.';
+  get('apply-category').textContent = 'Use ' + pendingCategory;
+}
+get('pick').onclick = () => {
+  pendingCategory = selectedCategory;
+  get('search-category').value = '';
+  drawChoices(); showSummary(get('categories')); get('categories').showModal();
+};
+get('search-category').oninput = drawChoices;
+get('apply-category').onclick = () => {
+  selectedCategory = pendingCategory;
+  showCategory(get('pick'), selectedCategory);
+  get('categories').close();
+};
+function displayDate() {
+  get('edit-date').textContent = 'Date & time · ' + draftDate.replace('T', ' ');
+}
+get('edit-date').onclick = () => {
+  [dateForm.elements.date.value, dateForm.elements.time.value] = draftDate.split('T');
+  get('draft-note').textContent = fields.description.value;
+  showSummary(get('date-editor')); get('date-editor').showModal();
+};
+dateForm.onsubmit = event => {
+  event.preventDefault();
+  draftDate = dateForm.elements.date.value + 'T' + dateForm.elements.time.value;
+  displayDate(); get('date-editor').close();
+};
+let editing = null;
+let savedLedgerSnapshot = localStorage.getItem(draftStore);
+window.addEventListener('storage', event => {
+  if (event.key === draftStore && !dialog.open) location.reload();
+});
+let entryMetadata = {};
+function openEditor(record = null) {
+  if(!record)quickLinks.visit("add");
+  editing = record;
+  entryMetadata = record?.metadata || {};
+  form.reset(); resetCalculation();
+  selectedCategory = 'Groceries';
+  showCategory(get('pick'), selectedCategory);
+  const now = new Date();
+  draftDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,16);
+  if (editing) {
+    fields.kind.value = editing.destination ? 'Transfer' : editing.cents > 0 ? 'Income' : 'Expense';
+    fields.amount.value = String(Math.abs(editing.cents) / 100);
+    fields.account.value = editing.account;
+    if (editing.destination) fields.destination.value = editing.destination;
+    selectedCategory = categoryName(editing);
+    if (!Object.values(groups).flat().includes(selectedCategory)) selectedCategory = 'Other';
+    showCategory(get('pick'), selectedCategory);
+    fields.description.value = editing.title;
+    draftDate = editing.dateTime || recordStamp(editing) + 'T00:00';
+  }
+  get('entry-title').textContent = editing ? 'Edit record' : 'New record';
+  if(!editing){
+    try {
+      const staged=JSON.parse(sessionStorage.getItem('openwalley-next-record'));
+      if(staged){
+        sessionStorage.removeItem('openwalley-next-record');entryMetadata=staged;
+        fields.description.value=staged.Note||'';
+        if(staged.Date)draftDate=staged.Date+'T'+(staged.Time||'12:00');
+      }
+    }catch{}
+  }
+  displayDate(); updateMode();
+  form.querySelector('details').open = false;
+  dialog.showModal();
+};
+get('add').onclick = () => openEditor();
+get('edit-record').onclick = () => openEditor(currentRecord);
+get('cancel').onclick = () => dialog.close();
+form.onsubmit = event => {
+  event.preventDefault();
+  if (operation && (fresh || !calculate())) {
+    message.textContent = 'Complete the calculation before saving.';
+    return;
+  }
+  const amount = readAmount();
+  if (!amount) {
+    message.textContent = 'Enter an amount greater than zero with up to two decimal places.';
+    return;
+  }
+  if (window.openWalleyTrial && savedLedgerSnapshot !== localStorage.getItem(draftStore)) {
+    message.textContent = 'Another tab changed this ledger. Copy your entry and reload before saving.';
+    return;
+  }
+  const kind = fields.kind.value;
+  const transfer = kind === 'Transfer';
+  if (transfer && fields.account.value === fields.destination.value) {
+    message.textContent = 'Choose two different accounts.';
+    return;
+  }
+  const category = kind === 'Expense' ? Object.keys(groups).find(group => groups[group].includes(selectedCategory)) : kind;
+  const label = kind === 'Expense' ? selectedCategory : '';
+  const title = fields.description.value.trim() || label || kind;
+  const updated = {title, category, metadata:entryMetadata, label: title === label ? '' : label,
+    account: fields.account.value, destination: transfer ? fields.destination.value : undefined,
+    cents: kind === 'Income' ? amount : -amount, dateTime: draftDate};
+  if (window.openWalleyTrial) updated.id = editing?.id || crypto.randomUUID();
+  if (editing) Object.assign(editing,updated);
+  else records.unshift(updated);
+  let confirmation = editing ? 'Changes saved.' : 'Record added.';
+  try { localStorage.setItem(draftStore, JSON.stringify(records)); savedLedgerSnapshot=localStorage.getItem(draftStore); void deviceFeedback.confirm(); }
+  catch { confirmation = 'Record added for this session. Browser storage is unavailable.'; }
+  render();
+  dialog.close();
+  if (editing) get('detail').close();
+  get('status').textContent = confirmation;
+};
+if(new URLSearchParams(location.search).has("embedded")) document.body.classList.add("embedded-entry");
+const launchKinds = {'#new-expense':'Expense','#new-income':'Income','#new-transfer':'Transfer'};
+if (location.hash === '#add-record' || launchKinds[location.hash] || location.hash === '#pick-category') {
+  openEditor();
+  fields.kind.value = location.hash === '#new-transfer' && !bankEnabled ? 'Expense' : launchKinds[location.hash] || 'Expense';
+  updateMode();
+  if (location.hash === '#pick-category') get('pick').click();
+}
