@@ -189,3 +189,4 @@ button,.primary,.secondary { transition:scale 120ms ease-out; }
 
 [data-privacy] {font-variant-numeric:tabular-nums}
 [data-privacy="true"] {font-family:ui-monospace,monospace;letter-spacing:.04em}
+[data-privacy="true"] number-flow::part(number) {display:none}

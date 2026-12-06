@@ -126,12 +126,12 @@ function special(to,label) {
 const menuGroups=[
  ['Ledger',[['Home','home.html','wallet'],['Records','home.html#records','budget'],['Accounts',3,'bank'],['Statistics',127,'chart']]],
  ['Planning',[['Budgets',114,'budget'],['Planned payments',118,'clock'],['Goals',85,'goal'],['Debts',96,'bank'],['Investments',30,'chart']]],
- ['Tools',[['Shopping lists',78,'basket'],['Warranties',76,'warranty'],['Loyalty cards',72,'card'],['Currency rates',70,'chart'],['Imports',68,'import'],['Exports',67,'import'],['Locations',66,'goal'],['Group sharing',69,'group']]],
+ ['Tools',[['Shopping lists',78,'basket'],['Warranties',76,'warranty'],['Loyalty cards',72,'card'],['Currency rates',70,'chart'],['Imports',68,'import'],['Exports',67,'import']]],
  ['Preferences',[['Settings',1,'rules'],['Notifications',167,'clock'],['Replay onboarding','index.html?tour=1','wallet']]]
 ];
 function displayControls() {
  const group=node('fieldset','','display-controls');
- group.append(node('legend','Display'));
+ group.append(node('legend','Appearance'));
  const label=node('label','Dark mode'), input=node('input');
  input.type='checkbox';input.dataset.display='theme';
  label.append(input);group.append(label);
@@ -167,6 +167,7 @@ function renderField(spec,model,update) {
  if(spec.options){const group=node('fieldset');group.append(node('legend',spec.name));const opts=node('div','','options');group.append(scrollRow(opts));
  for(const opt of spec.options){const lab=node('label');const input=node('input');input.type='radio';input.name=spec.name;input.value=opt;input.checked=val===opt;input.onchange=()=>update(spec.name,opt);lab.append(input,node('span',opt));opts.append(lab);}return group;}
  const lab=node('label',spec.name,spec.kind==='toggle'?'toggle':'');const input=node('input');input.name=spec.name;
+ if(current?.id===2 && ['Name','First name','Last name'].includes(spec.name))input.maxLength=32;
  input.type=spec.kind==='toggle'?'checkbox':spec.kind==='date'?'date':spec.kind==='number'?'number':'text';
  if(input.type==='number'){input.step='any';input.inputMode='decimal';}
  if(input.type==='checkbox')input.checked=Boolean(val);else input.value=val;
@@ -176,6 +177,7 @@ function renderField(spec,model,update) {
 function saveModel(c,model){
  if(c.id===2 && deviceProfile){
    const name=String(model.Name||'').trim(), age=String(model.Age||'');
+   if(name.length>32){byId('feedback').textContent='Use up to 32 characters for your name.';return;}
    if(!name || (age && (!/^\d+$/.test(age) || Number(age)<1 || Number(age)>120))){
      byId('feedback').textContent='Enter a name and a valid age, or leave age empty.';return;
    }
@@ -424,7 +426,9 @@ function overlay(c,parentId) {
 }
 function renderRoute() {
  if(sheet.open)sheet.close();if(byId('state-modal').open)byId('state-modal').close();surface.replaceChildren();surface.style.colorScheme='';
- const hash=location.hash.slice(1),id=Number(hash);current=screens.get(id);
+ const hash=location.hash.slice(1),id=Number(hash);
+ if ([62,63,64,126,184].includes(id)) history.replaceState(history.state,'','#menu');
+ current=location.hash==='#menu'?null:screens.get(id);
  if(id>=185 && id<=191){
   location.replace('index.html?tour='+(id-184));return;
  }
@@ -457,8 +461,13 @@ window.addEventListener('storage',e=>{if((e.key===draftStore&&current?.charts)||
 window.addEventListener('pageshow',e=>{if(e.persisted)renderRoute();});
 window.addEventListener('hashchange',renderRoute);renderRoute();
 
+document.querySelector('.menu-entry').addEventListener('click',event=>{
+  if(current)return;
+  event.preventDefault();event.stopPropagation();dismissMenu();
+});
 function dismissMenu() {
   if(history.state?.menuFromApp) history.back();
+  else if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1)history.back();
   else location.replace('home.html');
 }
 document.addEventListener('click', event=>{

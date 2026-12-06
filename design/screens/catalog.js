@@ -16,7 +16,7 @@ const cash = () => choice('Account',ledgerAccounts);
 const currency = () => choice('Currency',['LKR','USD','EUR']);
 const nature = v => choice('Category nature',['Need','Want','Must'],v);
 const nameField = value => field('Name',value);
-const menuLinks = [link('Home','home.html'),link('Records','home.html#records'),link('Accounts',3),link('Statistics',127),link('Budgets',114),link('Planned payments',118),link('Goals',85),link('Debts',96),link('Investments',30),link('Shopping lists',78),link('Warranties',76),link('Loyalty cards',72),link('Currency rates',70),link('Imports',68),link('Exports',67),link('Locations',66),link('Group sharing',69),link('Settings',1)];
+const menuLinks = [link('Home','home.html'),link('Records','home.html#records'),link('Accounts',3),link('Statistics',127),link('Budgets',114),link('Planned payments',118),link('Goals',85),link('Debts',96),link('Investments',30),link('Shopping lists',78),link('Warranties',76),link('Loyalty cards',72),link('Currency rates',70),link('Imports',68),link('Exports',67),link('Settings',1)];
 const settingsLinks = [link('User profile',2),link('Accounts',3),link('Categories',5),link('Labels',27),link('Templates',40),link('Filters',45),link('Automatic rules',47),link('Currencies',56),link('Notifications',58),link('Security',59),link('Advanced settings',60),link('Personal data & privacy',61)];
 listPage(1,'Settings',settingsLinks);
 formPage(2,'User profile',deviceProfile ? [field('Name',deviceProfile.name),amount('Age',deviceProfile.age||'')] : [field('First name'),field('Last name'),field('Email')],1);
@@ -63,10 +63,8 @@ formPage(60,'Advanced settings',[toggle('Number format',true),toggle('Allow rate
 formPage(61,'Personal data & privacy',[toggle('Email and messages')],1,{copy:'Receipt photos and local records stay on this device.',actions:[action('Privacy information','#privacy')]});
 for(const id of [62,63,64,126,184]) listPage(id,'Menu',menuLinks,{variant:({62:'Main navigation',63:'Tools',64:'Appearance',126:'Statistics expanded',184:'Light appearance'})[id],sections:[section('',menuLinks),section('More',[link('Tell a friend',65),link('Follow us',181),link('Onboarding',185)])],appearance:true});
 page(65,'Tell a friend',{hero:'Share OpenWalley',copy:'Share the project name with a friend.',actions:[action('Copy name','#copy'),action('Done',166)]});
-page(66,'Locations',{visual:'map',fields:[toggle('Show heatmap'),choice('Period',['7D','30D','12W','6M','1Y'])],saveTo:66,copy:'Location preview'});
 formPage(67,'Export records',[cash(),choice('Type',['All','Expense','Income','Transfer']),field('Payment type','All'),date('From'),date('To'),toggle('Include transfers',true)],62,{actions:[action('CSV','#csv'),action('PDF · print','#print')],saveLabel:'Save preferences'});
 page(68,'Imports',{hero:'Import records',copy:'Choose a local file for an import preview.',file:'file',icon:'import'});
-page(69,'Group sharing',{hero:'Share your finances',copy:'Set up a household group.',actions:[action('Create group','#group')],collectionView:'groups',icon:'group'});
 listPage(70,'Currency rates',['USD · 333.54','GBP · 437.03','EUR · 365.34'].map(t=>link('LKR / '+t,71)),{copy:'Reference rates'});
 formPage(71,'Select pair',[choice('Pair',['LKR / USD','LKR / EUR','LKR / GBP','USD / EUR'])],70);
 page(72,'Loyalty cards',{hero:'Keep your cards together',icon:'card',actions:[action('Add card',73)],collectionView:'loyalty'});
@@ -157,7 +155,7 @@ screens.get(35).fields=accountFields(true).map(f=>f.name==='Account type'?choice
 for(const id of [36,37,38])screens.get(id).fields=accountFields().flatMap(f=>[f,...(f.name==='Minimum balance'?[amount('Minimum amount','0')]:f.name==='Maximum balance'?[amount('Maximum amount','0')]:[])]);
 screens.get(38).fields.find(f=>f.name==='Exclude from statistics').value=true;
 screens.get(126).sections=[section('Statistics',statsTabs),section('Navigation',menuLinks)];
-screens.get(63).sections=[section('Tools',menuLinks.slice(9)),section('Preferences',[link('Settings',1),link('Appearance',64)])];
+screens.get(63).sections=[section('Tools',menuLinks.slice(9)),section('Preferences',[link('Settings',1),link('Appearance',1)])];
 screens.get(125).saveLabel='Apply sort';screens.get(124).saveLabel='Apply filter';
 screens.get(57).actions=[action('Refresh rate','#rates')];
 screens.get(68).hero='Import records from a file';

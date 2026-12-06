@@ -10,7 +10,7 @@ const quickLinks = (() => {
     ['investments','Investments',30,35], ['shopping','Shopping lists',78,84],
     ['warranties','Warranties',76,77], ['cards','Loyalty cards',72,75],
     ['rates','Currency rates',70,71], ['imports','Imports',68,68],
-    ['exports','Exports',67,67], ['places','Locations',66,66],
+    ['exports','Exports',67,67],
     ['templates','Templates',40,44], ['categories','Categories',5,26]
   ].map(([id,name,start,end]) => ({id,name,start,end,
     href:id==='add'?'home.html#add-record':id==='records'?'home.html#records':'screens.html#'+start}));

@@ -113,7 +113,7 @@ else if (!replay && (loadProfile() || (window.openWalleyTrial && existingLedger(
 
 profileForm.onsubmit = event => {
   event.preventDefault();
-  if (!profileForm.elements.name.value.trim()) { profileForm.elements.name.focus(); return; }
+  if (!profileForm.elements.name.value.trim() || profileForm.elements.name.value.trim().length>32) { profileForm.elements.name.focus(); return; }
   showStep('history');
 };
 bankChoice.onchange = () => {

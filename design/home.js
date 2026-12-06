@@ -92,7 +92,7 @@ function render() {
     button.className = 'record-row';
     button.onclick = () => showDetail(record);
     button.append(categoryIcon(categoryName(record)), description, amount);
-    row.append(button,ledgerUI.shareButton(record.title,record.title+' · '+amount.textContent));
+    row.append(button);
     get('list').append(row);
   }
   try {

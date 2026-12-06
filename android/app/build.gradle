@@ -7,8 +7,8 @@ android {
         applicationId "io.github.manuthmethnidu.openwalley.preview"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 16777478
-        versionName "0.2.0-preview.6"
+        versionCode 16777479
+        versionName "0.2.0-preview.7"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

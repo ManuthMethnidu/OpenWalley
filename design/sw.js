@@ -1,4 +1,4 @@
-const cacheName = 'openwalley-shell-v8';
+const cacheName = 'openwalley-shell-v9';
 const files = [
   'consent.js','cookies.html','screens/vendor/ledger-ui.js','index.html','home.html','screens.html','sync.html','quick-settings.html','feedback-settings.html',
   'home.css','onboarding.css','tokens.css','screens/screens.css','manifest.webmanifest',
