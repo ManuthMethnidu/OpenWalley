@@ -127,7 +127,7 @@ for(const id of [164,165]) formPage(id,'More details',metadata,157,{variant:id==
 const homeTabs=[link('Accounts',166),link('Budgets & goals',168)];
 const homeActions=[action('Add record','home.html#add-record'),action('Edit dashboard',179),action('Go to ledger','home.html')];
 for(const [id,variant] of [[166,'Accounts'],[170,'Accounts and categories'],[172,'Spending overview'],[174,'Category breakdown'],[175,'Recent activity'],[176,'Wallet dashboard'],[178,'Dashboard gauges'],[182,'Hidden amounts'],[183,'Light appearance']]){
- page(id,'Home',{variant,tabs:homeTabs,ledger:id===175?'records':'summary',charts:[170,172,174,182,183].includes(id)?'Spending':'Balance',actions:[...homeActions,action('Account detail',171),action('Configure card',173)],masked:id===182});
+ page(id,'Home',{variant,tabs:homeTabs,ledger:id===175?'records':'summary',charts:[170,172,174,182,183].includes(id)?'Spending':'Balance',actions:[...homeActions,action('Account detail',171),action('Configure card',173)]});
 }
 listPage(167,'Notifications',[link('Review your latest spending',140),link('View planned payments',123)]);
 listPage(168,'Home',[link('Create a budget',115),link('Emergency fund',86)],{variant:'Budgets & goals',tabs:homeTabs});

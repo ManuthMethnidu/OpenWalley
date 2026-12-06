@@ -71,7 +71,7 @@ function ledger(mode,masked,query='') {
  }
  const totals={...opening};
  for(const r of records){totals[r.account]+=r.cents;if(r.destination)totals[r.destination]-=r.cents;}
- const metric=node('div','','metric');metric.append(node('small',mode==='cash'?'Cash balance':'Total balance'),node('strong',masked?'•••• LKR':number((mode==='cash'?totals.Cash:totals.Cash+totals.Bank)/100)+' LKR'));el.append(metric);
+ const metric=node('div','','metric');metric.append(node('small',mode==='cash'?'Cash balance':'Total balance'),node('strong',masked?maskAmount()+' LKR':number((mode==='cash'?totals.Cash:totals.Cash+totals.Bank)/100)+' LKR'));el.append(metric);
  if(mode!=='cash')for(const name of ledgerAccounts)el.append(row(name+' · '+(masked?maskAmount():number(totals[name]/100)),name==='Cash'?171:3));
  return el;
 }
@@ -462,11 +462,20 @@ function dismissMenu() {
   else location.replace('home.html');
 }
 document.addEventListener('click', event=>{
-  if(current || event.target.closest('.menu-grid a'))return;
-  if(!event.target.closest('.amount-lock'))event.preventDefault();
+  if(current || event.target.closest('.menu-grid a,.amount-lock'))return;
+  event.preventDefault();
   dismissMenu();
 });
 document.addEventListener('keydown',event=>{
   if(!current && event.key==='Escape'){event.preventDefault();dismissMenu();}
 });
-window.addEventListener('amountvisibilitychange',()=>{if(current)renderRoute();});
+window.addEventListener('amountvisibilitychange',()=>{
+  if(!current)return;
+  renderRoute();
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    for(const el of surface.querySelectorAll('.metric strong,[data-ledger],.finance-chart')){
+      el.animate([{opacity:.35},{opacity:1}],{duration:180,easing:'ease-out'});
+    }
+  }
+  document.querySelector('.amount-lock')?.focus({preventScroll:true});
+});

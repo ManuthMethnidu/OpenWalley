@@ -143,8 +143,8 @@ Show a 22 px gradient with a 3 px blur at each edge that has hidden content. At 
 
 ### Mobile interaction
 
-Use tabular figures for ledger values. Animate balance changes with Number Flow. When privacy mode is on, replace the amount immediately with a fixed-length random symbol string. Pressed buttons scale to 0.97 from the contact point. Invalid fields use a red outline, a short shake and a text error. Respect reduced motion. Keep targets at least 44px, dropdown triggers 48px and mobile input text at least 16px. Fade and blur only the overflow edges that have more content. System bars and safe areas must leave primary actions reachable.
+Use tabular figures for ledger values. Animate balance changes with Number Flow. When privacy mode is on, replace the amount immediately with a four-asterisk mask (`****`). Pressed buttons scale to 0.97 from the contact point. Invalid fields use a red outline, a short shake and a text error. Respect reduced motion. Keep targets at least 44px, dropdown triggers 48px and mobile input text at least 16px. System bars and safe areas must leave primary actions reachable.
 
-Hide native scrollbar tracks while preserving scrolling. Fade and blur the viewport edge only when content extends past it. Use the same directional cue on horizontal action rows.
+Hide native scrollbar tracks while preserving scrolling.
 
 During onboarding, center the logo and name in the header. On entry to Home, move the lockup left and fade in the amount lock and menu on the right. Use the settled layout immediately with reduced motion.

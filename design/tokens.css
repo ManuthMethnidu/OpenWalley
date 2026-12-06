@@ -97,29 +97,3 @@
 /* Keep native scrolling, gestures and keyboard navigation. */
 * { scrollbar-width:none; }
 *::-webkit-scrollbar { display:none; }
-.viewport-edge {
-  position:fixed; pointer-events:none; z-index:7; opacity:0;
-  background:color-mix(in srgb,var(--page) 45%,transparent);
-  backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
-  mask-image:linear-gradient(var(--edge-direction),black,transparent);
-}
-.viewport-edge[data-side="top"] { inset:0 0 auto;height:32px;--edge-direction:to bottom }
-.viewport-edge[data-side="bottom"] { inset:auto 0 0;height:38px;--edge-direction:to top }
-.viewport-edge[data-side="left"] { inset:0 auto 0 0;width:12px;--edge-direction:to right }
-.viewport-edge[data-side="right"] { inset:0 0 0 auto;width:12px;--edge-direction:to left }
-.viewport-edge[data-more] {opacity:1}
-.intro-running .viewport-edge {visibility:hidden}
-.select-popup:popover-open {
-  mask-image:linear-gradient(to bottom,transparent 0,black var(--fade-top,0px),black calc(100% - var(--fade-bottom,0px)),transparent 100%);
-}
-
-.viewport-edge:is([data-side=top],[data-side=bottom]) {
-  background:linear-gradient(var(--edge-direction),color-mix(in srgb,var(--ink) 30%,var(--page)),transparent);
-  backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px);
-}
-.viewport-edge:is([data-side=top],[data-side=bottom])::after {
-  content:""; position:absolute; left:calc(50% - 4px); width:7px; height:7px;
-  border:solid var(--ink); border-width:0 2px 2px 0;
-}
-.viewport-edge[data-side=bottom]::after { bottom:7px;transform:rotate(45deg) }
-.viewport-edge[data-side=top]::after { top:7px;transform:rotate(225deg) }

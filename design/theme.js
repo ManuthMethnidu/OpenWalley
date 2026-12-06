@@ -19,6 +19,7 @@ const displayPreferences = (() => {
     const lock=document.querySelector('.amount-lock');
     if(lock) {
       lock.setAttribute('aria-pressed',String(masked));
+      lock.querySelector('.shackle').setAttribute('d',masked?'M8 11V7a4 4 0 0 1 8 0v4':'M8 11V7a4 4 0 0 1 8 0');
       lock.title=masked?'Show amounts':'Hide amounts';
     }
     for (const input of document.querySelectorAll('input[data-display]')) {
@@ -66,7 +67,7 @@ if (!window.Capacitor?.isNativePlatform?.() && window.isSecureContext && 'servic
 }
 
 function maskAmount() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(5)), n => '●◆■✦✳'[n % 5]).join('');
+  return '****';
 }
 function markInvalid(input) {
   input.setAttribute('aria-invalid','true');
@@ -82,41 +83,3 @@ document.addEventListener('pointerdown', e=>{
   const rect=button.getBoundingClientRect();
   button.style.transformOrigin=(e.clientX-rect.left)+'px '+(e.clientY-rect.top)+'px';
 });
-
-// Fixed cues stay at the viewport edge as the ledger moves beneath them.
-(() => {
-  const edges = ['top','bottom','left','right'].map(side => {
-    const edge = document.createElement('div');
-    edge.className = 'viewport-edge';
-    edge.dataset.side = side;
-    edge.setAttribute('aria-hidden','true');
-    document.body.append(edge);
-    return edge;
-  });
-  let pending = false;
-  function update() {
-    pending = false;
-    const root = document.scrollingElement;
-    const viewport = window.visualViewport;
-    const top = viewport?.pageTop ?? root.scrollTop;
-    const height = viewport?.height ?? root.clientHeight;
-    const distances = [top,root.scrollHeight-height-top,
-      root.scrollLeft,root.scrollWidth-root.clientWidth-root.scrollLeft];
-    edges.forEach((edge,i)=>edge.toggleAttribute('data-more',distances[i]>1));
-    for (const surface of document.querySelectorAll('.select-popup')) {
-      surface.style.setProperty('--fade-top',surface.scrollTop>1?'26px':'0px');
-      surface.style.setProperty('--fade-bottom',surface.scrollHeight-surface.clientHeight-surface.scrollTop>1?'30px':'0px');
-    }
-  }
-  function queue() {
-    if (!pending) { pending=true; requestAnimationFrame(update); }
-  }
-  new ResizeObserver(queue).observe(document.body);
-  new MutationObserver(queue).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden']});
-  document.addEventListener('scroll',queue,{capture:true,passive:true});
-  document.addEventListener('toggle',queue,true);
-  window.addEventListener('resize',queue);
-  window.visualViewport?.addEventListener('resize',queue);
-  window.visualViewport?.addEventListener('scroll',queue);
-  queue();
-})();

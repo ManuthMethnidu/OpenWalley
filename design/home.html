@@ -11,7 +11,7 @@ try {
 } catch {}
 </script><title>Home · OpenWalley</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="brand/app-icon.svg"><link rel="apple-touch-icon" href="brand/touch-icon.png">
-<link rel="stylesheet" href="home.css?v=7">
+<link rel="stylesheet" href="home.css?v=8">
 </head><body><header><div class="mast home-mast"><h1 class="identity">OpenWalley</h1><a class="menu-entry hamburger" href="screens.html#menu" aria-label="Open menu"><svg width="21" height="20" viewBox="0 0 21 20" aria-hidden="true"><path d="M1 4h19M1 10h19M1 16h19" fill="none" stroke="currentColor" stroke-width="2"/></svg></a></div></header>
 <main>
 <section class="summary" aria-labelledby="balance-title">
@@ -47,8 +47,8 @@ try {
 <label>Search categories<input type="search" id="search-category"></label><section id="frequent"><h3>Frequently used</h3><scroll-row><div id="shortcuts"></div></scroll-row></section><div id="choices"></div><button id="apply-category" class="primary"></button></dialog>
 <dialog id="date-editor" aria-labelledby="date-title"><form id="date-form"><div class="row"><h2 id="date-title">Date &amp; time</h2><button type="button" onclick="this.closest('dialog').close()">Cancel</button></div><p class="draft-summary"></p><label>Date<input type="date" name="date" required></label><label>Time<input type="time" name="time" required></label><p id="draft-note" class="note"></p><button class="primary">Apply to draft</button></form></dialog>
 <dialog id="detail" aria-labelledby="detail-title"><div class="row"><button id="back-records">‹ Back</button><h2 id="detail-title">Record detail</h2></div><p id="detail-category"></p><strong id="detail-amount"></strong><dl id="detail-fields"></dl><button class="primary" id="edit-record">Edit record</button></dialog>
-<script src="trial-config.js"></script><script src="device-feedback.js?v=4"></script><script src="quick-links.js"></script><script src="screens/vendor/ledger-ui.js"></script><script src="ledger-data.js?v=5"></script><script src="screens/vendor/chart-geometry.js"></script><script src="analytics.js?v=6"></script><script>
+<script src="trial-config.js"></script><script src="device-feedback.js?v=4"></script><script src="quick-links.js"></script><script src="screens/vendor/ledger-ui.js?v=8"></script><script src="ledger-data.js?v=5"></script><script src="screens/vendor/chart-geometry.js"></script><script src="analytics.js?v=6"></script><script>
 if (!deviceProfile && localStorage.getItem(profileKey+'-pending')) location.replace('index.html?setup=profile');
 else if(window.openWalleyTrial && !location.search.includes('embedded') && !localStorage.getItem(draftStore) && !localStorage.getItem('openwalley-sync-email') && !localStorage.getItem('openwalley-setup-complete')) location.replace('index.html');
-</script><script src="category-icons.js"></script><script src="scroll-row.js"></script><script src="theme.js?v=7"></script><script>document.getElementById("sync-link").hidden=!window.openWalleyTrial || window.openWalleySyncAvailable === false</script><script src="home.js?v=5"></script><script src="entry.js?v=5"></script>
+</script><script src="category-icons.js"></script><script src="scroll-row.js?v=8"></script><script src="theme.js?v=8"></script><script>document.getElementById("sync-link").hidden=!window.openWalleyTrial || window.openWalleySyncAvailable === false</script><script src="home.js?v=8"></script><script src="entry.js?v=5"></script>
 </body></html>

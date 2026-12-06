@@ -1,4 +1,4 @@
-@import url("tokens.css?v=7");
+@import url("tokens.css?v=8");
 *{box-sizing:border-box}body{margin:0}button,input,select{font:inherit;color:inherit}
 header,main{max-width:1120px;margin:auto;padding:0 clamp(20px,5vw,64px)}
 .mast,.row,.records li{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -120,7 +120,7 @@ button:disabled { background:var(--surface); color:var(--quiet); cursor:default;
 .mast a.hamburger { display:grid; }
 .accounts:has([data-bank][hidden]) { grid-template-columns:1fr; }
 
-/* Single-line groups of peer actions. Only the clipped edge gets an overlay. */
+/* Single-line groups of peer actions scroll natively. */
 scroll-row { display:block; position:relative; min-width:0; max-width:100%; }
 scroll-row > :first-child {
   display:flex; flex-flow:row nowrap; align-items:center; justify-content:flex-start;
@@ -129,21 +129,6 @@ scroll-row > :first-child {
   scrollbar-width:none;
 }
 scroll-row > :first-child > * { flex:0 0 auto; white-space:nowrap; }
-scroll-row::before, scroll-row::after {
-  content:""; position:absolute; inset-block:0; z-index:1; width:var(--row-edge);
-  pointer-events:none; opacity:0;
-  background:var(--page);
-  mask-image:linear-gradient(to right,black,transparent);
-}
-@supports (backdrop-filter:blur(2px)) {
-  scroll-row::before, scroll-row::after {
-    background:color-mix(in srgb,var(--page) 55%,transparent);
-    backdrop-filter:blur(var(--row-blur));
-  }
-}
-scroll-row::before { left:0; }
-scroll-row::after { right:0; mask-image:linear-gradient(to left,black,transparent); }
-scroll-row[more-left]::before, scroll-row[more-right]::after { opacity:1; }
 .quick-home, #surface fieldset, #state-modal fieldset { min-width:0; }
 
 body { min-height:100dvh; font-variant-numeric:tabular-nums; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
@@ -201,3 +186,6 @@ button,.primary,.secondary { transition:scale 120ms ease-out; }
  .menu-open #surface {animation:reveal-navigation 180ms ease-out}
  @keyframes reveal-navigation{from{opacity:0;transform:translateY(-5px)}}
 }
+
+[data-privacy] {font-variant-numeric:tabular-nums}
+[data-privacy="true"] {font-family:ui-monospace,monospace;letter-spacing:.04em}

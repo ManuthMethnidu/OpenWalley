@@ -19,11 +19,20 @@ export function search(rows, query) {
   return index.search(query).map(hit=>rows[hit.id]);
 }
 export function balance(el,cents,hidden) {
-  if(hidden){el.textContent=maskAmount();el.setAttribute('aria-label','Amount hidden');return;}
-  el.removeAttribute('aria-label');
-  let flow=el.firstElementChild;
-  if(!flow){flow=document.createElement('number-flow');flow.locales='en-GB';flow.trend=0;el.replaceChildren(flow);}
-  flow.update(cents/100);
+  const switched = el.dataset.privacy !== undefined && el.dataset.privacy !== String(hidden);
+  el.dataset.privacy = String(hidden);
+  if(hidden){
+    el.textContent=maskAmount();
+    el.setAttribute('aria-label','Amount hidden');
+  }else{
+    el.removeAttribute('aria-label');
+    let flow=el.firstElementChild;
+    if(!flow){flow=document.createElement('number-flow');flow.locales='en-GB';flow.trend=0;el.replaceChildren(flow);}
+    flow.update(cents/100);
+  }
+  if(switched && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    el.animate([{opacity:.35,translate:'0 .12em'},{opacity:1,translate:'0 0'}],{duration:180,easing:'ease-out'});
+  }
 }
 export function shareButton(title,text) {
   const button=document.createElement('button');
