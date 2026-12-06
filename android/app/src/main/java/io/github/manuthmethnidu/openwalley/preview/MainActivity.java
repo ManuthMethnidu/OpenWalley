@@ -7,7 +7,6 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle state) {
         registerPlugin(LedgerExport.class);
-        registerPlugin(TouchFeedback.class);
         super.onCreate(state);
     }
 }

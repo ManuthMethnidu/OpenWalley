@@ -2,10 +2,17 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Home · OpenWalley</title>
+<script>
+try {
+  if (sessionStorage.getItem('ow-enter-home')) {
+    sessionStorage.removeItem('ow-enter-home');
+    document.documentElement.classList.add('enter-home');
+  }
+} catch {}
+</script><title>Home · OpenWalley</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="brand/app-icon.svg"><link rel="apple-touch-icon" href="brand/touch-icon.png">
 <link rel="stylesheet" href="home.css?v=7">
-</head><body><header><div class="mast"><h1 class="identity">OpenWalley</h1><a class="menu-entry hamburger" href="screens.html#menu" aria-label="Open menu"><svg width="21" height="20" viewBox="0 0 21 20" aria-hidden="true"><path d="M1 4h19M1 10h19M1 16h19" fill="none" stroke="currentColor" stroke-width="2"/></svg></a></div></header>
+</head><body><header><div class="mast home-mast"><a class="menu-entry hamburger" href="screens.html#menu" aria-label="Open menu"><svg width="21" height="20" viewBox="0 0 21 20" aria-hidden="true"><path d="M1 4h19M1 10h19M1 16h19" fill="none" stroke="currentColor" stroke-width="2"/></svg></a><h1 class="identity">OpenWalley</h1></div></header>
 <main>
 <section class="summary" aria-labelledby="balance-title">
 <div class="row"><h2 id="balance-title">Total balance</h2><span>All dates</span></div>
@@ -23,7 +30,7 @@
 </main>
 <footer><a href="cookies.html">Cookies and privacy</a> <a href="system.html">Design system</a> <a id="sync-link" href="sync.html" hidden>Account &amp; sync</a></footer>
 <dialog id="record-dialog" aria-labelledby="entry-title">
-<div class="record-edge" data-side="top" aria-hidden="true" hidden>⌃</div>
+
 <form id="entry">
 <div class="row"><h2 id="entry-title">New record</h2><button type="button" id="cancel">Cancel</button></div>
 <fieldset class="modes"><legend>Record type</legend><label><input type="radio" name="kind" value="Income" ><span>Income</span></label><label><input type="radio" name="kind" value="Expense" checked><span>Expense</span></label><label data-bank><input type="radio" name="kind" value="Transfer" ><span>Transfer</span></label></fieldset>
@@ -35,7 +42,7 @@
 <div class="keypad" aria-label="Calculator keypad"></div>
 <details><summary>More details</summary><label>Note<input name="description" maxlength="80" placeholder="What was it for?"></label><button type="button" class="picker" id="edit-date">Date &amp; time</button></details>
 <p role="status" id="entry-message"></p>
-<button id="save" class="primary">Save record</button></form><div class="record-edge" data-side="bottom" aria-hidden="true" hidden>⌄</div></dialog>
+<button id="save" class="primary">Save record</button></form></dialog>
 <dialog id="categories" aria-labelledby="category-title"><div class="row"><h2 id="category-title">Category</h2><button type="button" onclick="this.closest('dialog').close()">Cancel</button></div><p class="draft-summary"></p>
 <label>Search categories<input type="search" id="search-category"></label><section id="frequent"><h3>Frequently used</h3><scroll-row><div id="shortcuts"></div></scroll-row></section><div id="choices"></div><button id="apply-category" class="primary"></button></dialog>
 <dialog id="date-editor" aria-labelledby="date-title"><form id="date-form"><div class="row"><h2 id="date-title">Date &amp; time</h2><button type="button" onclick="this.closest('dialog').close()">Cancel</button></div><p class="draft-summary"></p><label>Date<input type="date" name="date" required></label><label>Time<input type="time" name="time" required></label><p id="draft-note" class="note"></p><button class="primary">Apply to draft</button></form></dialog>

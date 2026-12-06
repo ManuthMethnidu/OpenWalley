@@ -217,8 +217,13 @@ form.onsubmit = event => {
 if(new URLSearchParams(location.search).has("embedded")) document.body.classList.add("embedded-entry");
 const launchKinds = {'#new-expense':'Expense','#new-income':'Income','#new-transfer':'Transfer'};
 if (location.hash === '#add-record' || launchKinds[location.hash] || location.hash === '#pick-category') {
+  const openInitialRecord = () => {
   openEditor();
   fields.kind.value = location.hash === '#new-transfer' && !bankEnabled ? 'Expense' : launchKinds[location.hash] || 'Expense';
   updateMode();
   if (location.hash === '#pick-category') get('pick').click();
+  };
+  const arrivals = document.querySelector('.home-mast .identity').getAnimations();
+  if (arrivals.length) Promise.allSettled(arrivals.map(a=>a.finished)).then(openInitialRecord);
+  else openInitialRecord();
 }

@@ -186,3 +186,9 @@ balanceForm.onsubmit = event => {
   }
   complete(entries,bankChoice.checked);
 };
+
+document.getElementById('ready').addEventListener('click', event => {
+  if (event.target.closest('a[href^="home.html"]')) {
+    try { sessionStorage.setItem('ow-enter-home','1'); } catch {}
+  }
+});

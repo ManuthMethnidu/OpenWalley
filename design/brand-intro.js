@@ -8,7 +8,6 @@
   const symbol = document.querySelector('.brand-symbol');
   const leaf = symbol.querySelector('.brand-leaf');
   const main = document.querySelector('main');
-  const menu = document.querySelector('header a');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const animations = [];
   const duration = 2850;
@@ -22,7 +21,6 @@
     clearTimeout(window.introFallback);
     root.classList.remove('intro-running', 'intro-ready');
     main.inert = false;
-    menu.inert = false;
     animations.forEach(animation => animation.cancel());
     window.removeEventListener('resize', resized);
     window.removeEventListener('pagehide', finish);
@@ -50,7 +48,6 @@
 
   try {
     main.inert = true;
-    menu.inert = true;
     curtain.addEventListener('click', finish);
     window.addEventListener('keydown', escape);
     window.addEventListener('pagehide', finish);

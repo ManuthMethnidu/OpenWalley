@@ -73,3 +73,4 @@
 .setup .quick-option { display:flex; align-items:center; gap:10px; min-height:44px; }
 #profile label,#balances label { text-align:left; }
 #bank-balance[hidden] { display:none; }
+header .mast:has(#tour-brand) { justify-content:center; }

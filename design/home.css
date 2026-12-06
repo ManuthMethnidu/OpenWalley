@@ -178,9 +178,18 @@ button,.primary,.secondary { transition:scale 120ms ease-out; }
 
 #record-dialog { overflow:hidden; padding:0; }
 #record-dialog > form { margin:0; max-height:min(82dvh,740px); overflow-y:auto; overscroll-behavior:contain; padding:24px; }
-.record-edge { position:absolute; z-index:2; inset-inline:0; height:30px; pointer-events:none;
-  display:grid; place-items:center; color:var(--ink); font:700 20px/1 system-ui;
-  background:linear-gradient(var(--direction),var(--surface),transparent);
-  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
-.record-edge[data-side=top] {top:0;--direction:to bottom}
-.record-edge[data-side=bottom] {bottom:0;--direction:to top}
+
+.home-mast {container-type:inline-size}
+.home-mast .identity {margin-inline-start:auto;font:650 28px var(--heading);letter-spacing:-.04em}
+@media(max-width:440px){.home-mast .identity{font-size:24px}}
+@media(prefers-reduced-motion:no-preference){
+  .enter-home .home-mast .identity {animation:dock-home-brand 520ms cubic-bezier(.22,.61,.36,1) both}
+  .enter-home .home-mast .hamburger {animation:show-home-menu 260ms 200ms ease-out both}
+  @keyframes dock-home-brand {from{transform:translateX(calc(50% - 50cqw))}}
+  @keyframes show-home-menu {from{opacity:0}}
+}
+
+.mast .setup-brand {display:none}
+.auth-setup .mast {justify-content:center}
+.auth-setup .mast .setup-brand {display:inline-flex;font:650 24px var(--heading)}
+.auth-setup .mast :is(.mast-actions,#auth-heading) {display:none}

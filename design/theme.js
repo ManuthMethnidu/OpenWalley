@@ -78,30 +78,7 @@ document.addEventListener('pointerdown', e=>{
     const distances = [top,root.scrollHeight-height-top,
       root.scrollLeft,root.scrollWidth-root.clientWidth-root.scrollLeft];
     edges.forEach((edge,i)=>edge.toggleAttribute('data-more',distances[i]>1));
-    const form = document.querySelector('#record-dialog[open] > #entry');
-    if (form) {
-      form.previousElementSibling.hidden = form.scrollTop <= 1;
-      form.nextElementSibling.hidden = form.scrollHeight - form.clientHeight - form.scrollTop <= 1;
-    }
-    for (const surface of document.querySelectorAll('dialog[open]:not(#record-dialog),.select-popup')) {
-      if (!surface.clientHeight) continue;
-      if (surface.matches('dialog')) {
-        const rect = surface.getBoundingClientRect();
-        for (const side of ['top','bottom']) {
-          let cue = surface.querySelector(':scope > .viewport-edge[data-side="'+side+'"]');
-          if (!cue) {
-            cue = edges[side==='top'?0:1].cloneNode(false);
-            surface.append(cue);
-          }
-          cue.style.left = (rect.left+surface.clientLeft)+'px';
-          cue.style.width = surface.clientWidth+'px';
-          cue.style.top = (side==='top'?rect.top+surface.clientTop:rect.bottom-surface.clientTop-cue.offsetHeight)+'px';
-          cue.style.bottom = 'auto';
-          const distance = side==='top'?surface.scrollTop:surface.scrollHeight-surface.clientHeight-surface.scrollTop;
-          cue.toggleAttribute('data-more',distance>1);
-        }
-        continue;
-      }
+    for (const surface of document.querySelectorAll('.select-popup')) {
       surface.style.setProperty('--fade-top',surface.scrollTop>1?'26px':'0px');
       surface.style.setProperty('--fade-bottom',surface.scrollHeight-surface.clientHeight-surface.scrollTop>1?'30px':'0px');
     }

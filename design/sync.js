@@ -10,6 +10,7 @@ const setupFlow = params.get('setup') === '1';
 const mode = params.get('mode') === 'signup' ? 'signup' : 'login';
 const switchLink = document.getElementById('change-mode');
 const signup = mode === 'signup';
+if (setupFlow) document.querySelector('main').prepend(document.getElementById('auth-heading'));
 document.getElementById('auth-heading').textContent = signup ? 'Create an account' : 'Sign in & sync';
 document.getElementById('email-submit').textContent = signup ? 'Sign up with email' : 'Sign in with email';
 auth.elements.password.autocomplete = signup ? 'new-password' : 'current-password';

@@ -37,7 +37,7 @@ The proposed mark shows an open ledger with a raised page and a visible cover ed
 | Validation | Place the correction beside the field, connect it with `aria-describedby`, set `aria-invalid`, and retain input. Explain an unavailable primary action nearby. |
 | Pending, empty, error | Name the operation while it is pending. For a filtered empty list, name the active scope. A failed request should offer a retry and preserve the draft. |
 | Destructive changes | Name the affected item and the consequence in the confirmation. Keep Cancel accessible. |
-| Motion and feedback | Keep balances and row positions stable on save. Show “Record added.” in a status region. Mobile vibration is brief and desktop sound is opt-in. Each device keeps its own feedback preference. |
+| Motion and feedback | Keep balances and row positions stable on save. Show “Record added.” in a status region. Desktop sound is opt-in. Each device keeps its own feedback preference. |
 | Privacy | Mask monetary values consistently across balances, rows, and chart readouts when hiding amounts. Label receipt attachments as device-local. |
 
 ## Selected mobile Home design
@@ -145,4 +145,6 @@ Show a 22 px gradient with a 3 px blur at each edge that has hidden content. At 
 
 Use tabular figures for ledger values. Animate balance changes with Number Flow. When privacy mode is on, replace the amount immediately with a fixed-length random symbol string. Pressed buttons scale to 0.97 from the contact point. Invalid fields use a red outline, a short shake and a text error. Respect reduced motion. Keep targets at least 44px, dropdown triggers 48px and mobile input text at least 16px. Fade and blur only the overflow edges that have more content. System bars and safe areas must leave primary actions reachable.
 
-Hide native scrollbar tracks while preserving scrolling. Fade and blur the viewport edge only when content extends past it. Use the same directional cue on horizontal action rows, and a short fade inside scrollable dialogs. On phones with haptics enabled, use a 65 ms tap for calculator keys and 85 ms for other controls. Keep the stronger save confirmation.
+Hide native scrollbar tracks while preserving scrolling. Fade and blur the viewport edge only when content extends past it. Use the same directional cue on horizontal action rows.
+
+During onboarding, center the logo and name in the header. On entry to Home, move the lockup right and fade in the menu on the left. Use the settled layout immediately with reduced motion.

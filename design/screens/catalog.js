@@ -191,7 +191,7 @@ screens.get(106).actions=[action('Forgive debt',97),action('Edit debt',101),acti
 screens.get(98).sections=screens.get(96).sections;
 screens.get(162).sections=[section('Frequently used',[link('Groceries','home.html#pick-category'),link('Restaurants','home.html#pick-category')]),section('All categories',categoryLinks)];
 screens.get(181).sections=[section('Social profiles',['Facebook','Instagram','LinkedIn','X'].map(n=>link(n,'#social')))];
-screens.get(1).sections=[section('Account',[link('User profile',2)]),section('General',settingsLinks.slice(1,8)),section('Preferences',[link('Home quick links','quick-settings.html'),link('Sound & vibration','feedback-settings.html'),...settingsLinks.slice(8)])];
+screens.get(1).sections=[section('Account',[link('User profile',2)]),section('General',settingsLinks.slice(1,8)),section('Preferences',[link('Home quick links','quick-settings.html'),link('Sound','feedback-settings.html'),...settingsLinks.slice(8)])];
 
 if(window.openWalleyTrial){
  const gate=screens.get(191);
