@@ -8,4 +8,4 @@ __pycache__/
 .env.*
 !.env.example
 
-/android-native/target/
+/build/mobile/

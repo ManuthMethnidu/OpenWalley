@@ -195,6 +195,11 @@ screens.get(1).sections=[section('Account',[link('User profile',2)]),section('Ge
 
 if(window.openWalleyTrial){
  const gate=screens.get(191);
- gate.copy='Keep records on this device or sync your ledger between devices with a hosted trial account.';
- gate.actions=[action('Continue locally','home.html'),action('Account & sync','sync.html')];
+ if(window.openWalleySyncAvailable===false){
+  gate.copy='Keep your ledger on this device.';
+  gate.actions=[action('Continue locally','home.html')];
+ } else {
+  gate.copy='Keep records on this device or sync your ledger between devices with a hosted trial account.';
+  gate.actions=[action('Continue locally','home.html'),action('Account & sync','sync.html')];
+ }
 }

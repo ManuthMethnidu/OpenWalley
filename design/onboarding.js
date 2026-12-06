@@ -97,6 +97,10 @@ function beginProfile() {
 function startSetup() { showStep('welcome'); }
 document.getElementById('start-setup').onclick = startSetup;
 document.getElementById('local').onclick = beginProfile;
+if (window.openWalleySyncAvailable === false) {
+  document.querySelector('#welcome p').textContent = 'Set up your ledger on this device.';
+  for (const link of document.querySelectorAll('#welcome a')) link.hidden = true;
+}
 document.getElementById('connect').hidden = !window.openWalleyTrial || window.openWalleySyncAvailable === false;
 for (const button of document.querySelectorAll('[data-back]')) button.onclick = () => {
   notice.textContent = '';

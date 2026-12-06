@@ -36,6 +36,6 @@ const displayPreferences = (() => {
   return {get masked() { return masked; }, apply};
 })();
 
-if (window.isSecureContext && 'serviceWorker' in navigator) {
+if (!window.Capacitor?.isNativePlatform?.() && window.isSecureContext && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

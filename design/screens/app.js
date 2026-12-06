@@ -99,11 +99,20 @@ function special(to,label) {
    const xmlCell=v=>'<Cell><Data ss:Type="'+(typeof v==='number'?'Number':'String')+'">'+String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+'</Data></Cell>';
    const xml='<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Records"><Table>'+rows.map(r=>'<Row>'+r.map(xmlCell).join('')+'</Row>').join('')+'</Table></Worksheet></Workbook>';
    const spreadsheet=to==='#xls',content=spreadsheet?xml:rows.map(r=>r.map(csvCell).join(',')).join('\n');
-   const url=URL.createObjectURL(new Blob([content],{type:spreadsheet?'application/xml':'text/csv'}));
-   const a=node('a');a.href=url;a.download='openwalley-records.'+(spreadsheet?'xml':'csv');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
+   const fileName = spreadsheet ? 'openwalley-records.xml' : 'openwalley-records.csv';
+   const mimeType = spreadsheet ? 'application/xml' : 'text/csv';
+   const exporter = window.Capacitor?.Plugins?.LedgerExport;
+   if (exporter) {
+     exporter.save({content, fileName, mimeType}).catch(() => {
+       openSheet('Export', node('p','Could not save the file. Choose another location and try again.'));
+     });
+     return;
+   }
+   const url=URL.createObjectURL(new Blob([content],{type:mimeType}));
+   const a=node('a');a.href=url;a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
  }
  if(to==='#signup'){
-   if(window.openWalleyTrial){location.href='sync.html';return;}
+   if(window.openWalleyTrial && window.openWalleySyncAvailable!==false){location.href='sync.html';return;}
    const email=node('input');email.type='email';email.placeholder='you@example.com';email.autocomplete='off';const lab=node('label','Email');lab.append(email);
    openSheet('Hosted account',node('p','Hosted registration is a preview. No information is sent.'),lab,anchor('Continue offline','home.html','primary-link'));return;
  }
