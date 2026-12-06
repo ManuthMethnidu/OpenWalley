@@ -10,7 +10,7 @@ state.forms ||= {}; state.collections ||= {}; state.items ||= {};
 let current, pendingMessage = '', lastList = state.lastList || 'Weekly shop';
 const drafts = new Map();
 const number = n => Number(n).toLocaleString('en-GB',{maximumFractionDigits:2});
-const displayAmount = value => displayPreferences.masked ? '••••' : number(value);
+const displayAmount = value => displayPreferences.masked ? maskAmount() : number(value);
 const localDate = () => {
   const now = new Date(); return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
 };
@@ -65,14 +65,14 @@ function ledger(mode,masked,query='') {
  masked=masked||displayPreferences.masked;
  const el=node('section');const records=readLedger();
  if(mode==='records'){
-   const selected=records.filter(r=>[r.title,r.account,r.category].join(' ').toLowerCase().includes(query.toLowerCase()));
-   selected.forEach(r=>el.append(row(r.title+' · '+(masked?'••••':'LKR '+number(r.cents/100)),'home.html#records')));
+   const selected=ledgerUI.search(records,query);
+   selected.forEach(r=>el.append(row(r.title+' · '+(masked?maskAmount():'LKR '+number(r.cents/100)),'home.html#records')));
    if(!selected.length)el.append(node('p','No matching records.'));return el;
  }
  const totals={...opening};
  for(const r of records){totals[r.account]+=r.cents;if(r.destination)totals[r.destination]-=r.cents;}
  const metric=node('div','','metric');metric.append(node('small',mode==='cash'?'Cash balance':'Total balance'),node('strong',masked?'•••• LKR':number((mode==='cash'?totals.Cash:totals.Cash+totals.Bank)/100)+' LKR'));el.append(metric);
- if(mode!=='cash')for(const name of ledgerAccounts)el.append(row(name+' · '+(masked?'••••':number(totals[name]/100)),name==='Cash'?171:3));
+ if(mode!=='cash')for(const name of ledgerAccounts)el.append(row(name+' · '+(masked?maskAmount():number(totals[name]/100)),name==='Cash'?171:3));
  return el;
 }
 function special(to,label) {
@@ -92,7 +92,7 @@ function special(to,label) {
    const rows=[['Name','Account','Category','Amount (LKR)','Date','Destination'],...data.map(r=>[r.title,r.account,r.category,r.cents/100,r.dateTime||('2026-12-'+String(r.day||1).padStart(2,'0')),r.destination||''])];
    if(to==='#print'){
      const print=document.createElement('section');print.id='print-ledger';print.append(node('h1','Records'));
-     const table=node('table');for(const record of rows){const tr=node('tr');for(const cell of record)tr.append(node('td',cell));table.append(tr);}print.append(table);
+     const table=node('table');table.dataset.responsive='';for(const record of rows){const tr=node('tr');record.forEach((cell,i)=>{const td=node('td',cell);td.dataset.label=rows[0][i];tr.append(td);});table.append(tr);}print.append(table);
      document.body.append(print);window.print();print.remove();return;
    }
    const csvCell=v=>typeof v==='number'?String(v):'"'+String(v).replace(/^([=+@-])/,"'$1").replaceAll('"','""')+'"';
@@ -166,6 +166,7 @@ function navigation(c) {
 function renderField(spec,model,update) {
  const val=model[spec.name]??spec.value??(spec.kind==='date' && !['From','To'].includes(spec.name)?localDate():'');
  model[spec.name]=val;
+ if(spec.options?.length>5)return ledgerUI.optionMenu(spec.name,spec.options,val,update);
  if(spec.options){const group=node('fieldset');group.append(node('legend',spec.name));const opts=node('div','','options');group.append(scrollRow(opts));
  for(const opt of spec.options){const lab=node('label');const input=node('input');input.type='radio';input.name=spec.name;input.value=opt;input.checked=val===opt;input.onchange=()=>update(spec.name,opt);lab.append(input,node('span',opt));opts.append(lab);}return group;}
  const lab=node('label',spec.name,spec.kind==='toggle'?'toggle':'');const input=node('input');input.name=spec.name;
@@ -193,7 +194,7 @@ function saveModel(c,model){
    }
    const bank=state.collections[collectionName] ||= [];
    const title=String(model.Name||model['Card name']||model.Code||model.Currency||model.Card||'').trim();
-   if(!title){const input=surface.querySelector('input[name=Name],input[name="Card name"]');input?.focus();byId('feedback').textContent='Enter a name before saving.';return;}
+   if(!title){const input=surface.querySelector('input[name=Name],input[name="Card name"]');if(input){markInvalid(input);input.focus();}byId('feedback').textContent='Enter a name before saving.';return;}
    const original=state.editingItem?.collection===collectionName?state.editingItem.title:title;
    const old=bank.find(o=>o.title===original);delete state.editingItem;
    if(old)Object.assign(old,{title,fields:{...model},screen:c.id});
@@ -243,20 +244,20 @@ function drawCollections(c) {
  const entries=state.collections[key]||[];
  for(const item of entries){surface.append(row(item.title,0,()=>{
   if(key==='shopping'){lastList=item.title;go(81);return;}
-  const rows=Object.entries(item.fields||{}).filter(([,v])=>v!=='' && v!==false).map(([k,v])=>{const line=node('div','','datum');line.append(node('span',k),node('strong',displayPreferences.masked && /amount|price|balance|saved already/i.test(k) ? '••••' : String(v)));return line;});
+  const rows=Object.entries(item.fields||{}).filter(([,v])=>v!=='' && v!==false).map(([k,v])=>{const line=node('div','','datum');line.append(node('span',k),node('strong',displayPreferences.masked && /amount|price|balance|saved already/i.test(k) ? maskAmount() : String(v)));return line;});
   if(item.screen){
     rows.push(button('Edit',()=>{
      state.editingItem={collection:key,title:item.title};drafts.set(item.screen,{...item.fields});sheet.close();go(item.screen);
     },'primary'));
   }
   openSheet(item.title,...rows);
- }));}
+ }),ledgerUI.shareButton(item.title,item.title));}
 }
 function shopping(c) {
  const list=state.items[lastList] ||= (c.id===80?[]:[{name:'Milk',price:6,done:c.id===83}]);
  surface.append(node('h2',lastList));const lines=node('div');surface.append(lines);
  function refresh(){lines.replaceChildren();if(!list.length)lines.append(node('p','No items in this list.','subtle'));for(const item of list){
-  const lab=node('label',item.name+' · LKR '+displayAmount(item.price||0),'toggle'),check=node('input');check.type='checkbox';check.checked=!!item.done;check.onchange=()=>{item.done=check.checked;persist();};lab.append(check);lines.append(lab);
+  const lab=node('label',item.name+' · LKR '+displayAmount(item.price||0),'toggle'),check=node('input');check.type='checkbox';check.checked=!!item.done;check.onchange=()=>{item.done=check.checked;persist();};lab.append(check);lines.append(lab,ledgerUI.shareButton(item.name,lab.textContent));
  }}
  refresh();const f=node('form'),name=node('input'),price=node('input');name.required=true;price.type='number';price.min='0';price.step='0.01';const l=node('label','Item name'),p=node('label','Price in LKR');l.append(name);p.append(price);const add=node('button','Add item','primary');f.append(l,p,add);
  f.onsubmit=e=>{e.preventDefault();if(!name.value.trim())return;list.push({name:name.value.trim(),price:Number(price.value),done:false});persist();f.reset();refresh();};surface.append(f);
@@ -392,7 +393,7 @@ function renderPage(c) {
    const sort=state.forms[125]?.['Sort by']||'',filter=state.forms[124]||{};
    const entries=(state.collections.payments||[]).filter(p=>(!filter.Type||filter.Type==='All'||p.fields.Type===filter.Type)&&(!filter.Category||p.fields.Category?.toLowerCase().includes(filter.Category.toLowerCase())));
    entries.sort((a,b)=>{if(sort.includes('Name'))return a.title.localeCompare(b.title)*(sort.includes('Z to A')?-1:1);return String(a.fields['Start date']).localeCompare(String(b.fields['Start date']))*(sort.includes('oldest')?1:-1);});
-   for(const p of entries)surface.append(row(p.title+' · LKR '+displayAmount(p.fields.Amount),0,()=>{drafts.set(120,{...p.fields});state.editingItem={collection:'payments',title:p.title};go(120);}));
+   for(const p of entries)surface.append(row(p.title+' · LKR '+displayAmount(p.fields.Amount),0,()=>{drafts.set(120,{...p.fields});state.editingItem={collection:'payments',title:p.title};go(120);}),ledgerUI.shareButton(p.title,p.title));
  }
  if(c.file)upload(c);if(c.items)shopping(c);if(c.id!==123)drawCollections(c);
  if(c.id===127||c.id===128||c.id===130){

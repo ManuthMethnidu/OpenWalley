@@ -1,6 +1,6 @@
-const cacheName = 'openwalley-shell-v2';
+const cacheName = 'openwalley-shell-v5';
 const files = [
-  'index.html','home.html','screens.html','sync.html','quick-settings.html','feedback-settings.html',
+  'consent.js','cookies.html','screens/vendor/ledger-ui.js','index.html','home.html','screens.html','sync.html','quick-settings.html','feedback-settings.html',
   'home.css','onboarding.css','tokens.css','screens/screens.css','manifest.webmanifest',
   'brand/icon-192.png','brand/icon-512.png','brand/mark.svg','brand/app-icon.svg',
   'fonts/bricolage.ttf','fonts/dm-sans.ttf','trial-config.js','brand-intro.js','onboarding.js','import-records.js',
@@ -24,6 +24,11 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || !assets.has(url.href)) return;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
+    // Versioned shell caches own static fonts and icons; ledger and API data stay out.
+    if (/\/(fonts|brand)\//.test(url.pathname)) {
+      const cached = await cache.match(url.href);
+      if (cached) return cached;
+    }
     try {
       const response = await fetch(event.request);
       if (response.ok && !response.redirected) await cache.put(url.href,response.clone());

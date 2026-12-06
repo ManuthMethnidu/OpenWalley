@@ -1,0 +1,27 @@
+"""Serve the live PWA source with a fresh local ledger on a development LAN."""
+import argparse
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1] / "design"
+
+class Preview(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(root), **kwargs)
+
+    def do_GET(self):
+        if self.path.split("?")[0] == "/trial-config.js":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(b"window.openWalleyTrial=true;window.openWalleySyncAvailable=false;")
+        else:
+            super().do_GET()
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--bind", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8080)
+    args = parser.parse_args()
+    ThreadingHTTPServer((args.bind,args.port),Preview).serve_forever()

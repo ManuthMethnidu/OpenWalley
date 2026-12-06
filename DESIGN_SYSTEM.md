@@ -140,3 +140,9 @@ Show up to four touch targets under the account balances. Pinned destinations ap
 Use the [interactive example](design/system.html#button-rows) for quick links, category shortcuts, filters, report tabs, and groups of peer actions. Keep labels on one line at their intrinsic widths and preserve 44 px touch targets. Use native horizontal scrolling and allow keyboard focus to move across the entire row.
 
 Show a 22 px gradient with a 3 px blur at each edge that has hidden content. At the beginning only the trailing edge softens. While scrolling through the middle both edges soften. At the end only the leading edge softens. When every item fits, both edges stay clear. Keep edge overlays transparent to taps.
+
+### Mobile interaction
+
+Use tabular figures for ledger values. Animate balance changes with Number Flow. When privacy mode is on, replace the amount immediately with a fixed-length random symbol string. Pressed buttons scale to 0.97 from the contact point. Invalid fields use a red outline, a short shake and a text error. Respect reduced motion. Keep targets at least 44px, dropdown triggers 48px and mobile input text at least 16px. Fade and blur only the overflow edges that have more content. System bars and safe areas must leave primary actions reachable.
+
+Hide native scrollbar tracks while preserving scrolling. Fade and blur the viewport edge only when content extends past it. Use the same directional cue on horizontal action rows, and a short fade inside scrollable dialogs. On phones with haptics enabled, use a 65 ms tap for calculator keys and 85 ms for other controls. Keep the stronger save confirmation.

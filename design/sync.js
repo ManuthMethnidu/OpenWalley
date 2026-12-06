@@ -19,12 +19,13 @@ let signedIn=false;
 let busy=false;
 const choices=new Map();
 async function api(endpoint,body){
-  const response=await fetch('/api/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+  const response=await fetch('/api/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,usage:usageChoice.checked}),cache:'no-store'});
   const result=await response.json();
   if(!response.ok){if(response.status===401)signedIn=false;throw Error(result.error||'Sync unavailable.');}
   return result;
 }
 function display(){
+  document.getElementById('consent-row').hidden=!signup||signedIn;
   auth.hidden=signedIn;session.hidden=!signedIn;switchLink.hidden=signedIn;document.getElementById('providers').hidden=signedIn;
   document.querySelector('#account').textContent=localStorage.getItem(accountKey)||'';
 }
@@ -84,15 +85,24 @@ async function sync(){
 auth.onsubmit=async e=>{
  e.preventDefault();if(busy)return;
  const email=auth.elements.email.value.trim().toLowerCase();
- if(localStorage.getItem(accountKey)&&localStorage.getItem(accountKey)!==email){message.textContent='This browser ledger is linked to a different account.';return;}
+ if(localStorage.getItem(accountKey)&&localStorage.getItem(accountKey)!==email){message.textContent=signup?'This browser ledger is linked to a different account.':'Invalid email or password.';return;}
  busy=true;
  try{
   await api(mode,{email,password:auth.elements.password.value});
   if (!loadProfile()) localStorage.setItem(profileKey+'-pending','1');
   localStorage.setItem(accountKey,email);signedIn=true;auth.reset();
- }catch(err){message.textContent=err.message;}
+ }catch(err){message.textContent=err.message;if(err.message==='Invalid email or password.'){markInvalid(auth.elements.email);markInvalid(auth.elements.password);}}
  finally{busy=false;display();}
  if(signedIn)await sync();
+};
+document.querySelector('#delete-account').onclick=async()=>{
+ if(busy||!confirm('Permanently delete your hosted ledger and sign out every device? Your local records stay on this device.'))return;
+ busy=true;
+ try{
+  await api('delete-account',{email:localStorage.getItem(accountKey)});
+  localStorage.removeItem(accountKey);localStorage.removeItem(checkpointKey);signedIn=false;
+  conflicts.replaceChildren();choices.clear();message.textContent='Hosted account deleted.';
+ }catch(error){message.textContent=error.message;}finally{busy=false;display();}
 };
 document.querySelector('#sync').onclick=sync;
 document.querySelector('#logout').onclick=async()=>{

@@ -179,7 +179,7 @@ balanceForm.onsubmit = event => {
     const input = balanceForm.elements[account];
     const raw = input.value.trim().replace(',','.') || '0';
     if (!/^-?\d{1,9}(\.\d{1,2})?$/.test(raw) || (account==='Cash' && Number(raw)<0)) {
-      input.focus(); notice.textContent = 'Enter a valid '+account.toLowerCase()+' balance with up to two decimals.'; return;
+      markInvalid(input); input.focus(); notice.textContent = 'Enter a valid '+account.toLowerCase()+' balance with up to two decimals.'; return;
     }
     const cents = Math.round(Number(raw)*100);
     if (cents) entries.push({id:'opening-'+account.toLowerCase(),title:'Opening balance',account,category:'Opening',cents,dateTime});

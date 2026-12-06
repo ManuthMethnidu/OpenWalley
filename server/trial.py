@@ -1,4 +1,5 @@
 """OpenWalley local trial server. Public installations terminate HTTPS at a reverse proxy."""
+import gzip
 import hashlib
 import hmac
 import json
@@ -39,14 +40,44 @@ if not keyfile.exists():
     with keyfile.open("xb") as out:
         out.write(secrets.token_bytes(32))
 cipher = AESGCM(keyfile.read_bytes())
-with closing(sqlite3.connect(dbfile)) as db:
-    db.executescript("""
-      CREATE TABLE IF NOT EXISTS users(email TEXT PRIMARY KEY, salt BLOB, password BLOB, revision INTEGER DEFAULT 0, vault BLOB);
-      CREATE TABLE IF NOT EXISTS google_accounts(subject TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL REFERENCES users(email));
-      CREATE TABLE IF NOT EXISTS sessions(token BLOB PRIMARY KEY,email TEXT,expires REAL);
-      CREATE INDEX IF NOT EXISTS sessions_email ON sessions(email);
-    """)
-    db.commit()
+NEON_URL = os.environ.get("OW_NEON_DATABASE_URL")
+if NEON_URL:
+    import psycopg
+
+class NeonDatabase:
+    def __init__(self):
+        self.connection = psycopg.connect(NEON_URL, sslmode="require")
+        self.execute("SET LOCAL ROLE openwalley_runtime")
+        self.execute("SET LOCAL search_path TO openwalley,pg_catalog")
+
+    def execute(self, sql, params=()):
+        if sql=="BEGIN IMMEDIATE":
+            # Serialize registration and its hard capacity check across workers.
+            sql="SELECT pg_advisory_xact_lock(76401391)"
+        return self.connection.execute(sql.replace("?","%s"),params)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self,*args):
+        return self.connection.__exit__(*args)
+
+    def close(self):
+        self.connection.close()
+
+def connect():
+    return NeonDatabase() if NEON_URL else sqlite3.connect(dbfile)
+
+if not NEON_URL:
+    with closing(sqlite3.connect(dbfile)) as db:
+        db.executescript("""
+          CREATE TABLE IF NOT EXISTS usage_counts(day TEXT,event TEXT,total INTEGER NOT NULL,PRIMARY KEY(day,event));
+          CREATE TABLE IF NOT EXISTS users(email TEXT PRIMARY KEY, salt BLOB, password BLOB, revision INTEGER DEFAULT 0, vault BLOB);
+          CREATE TABLE IF NOT EXISTS google_accounts(subject TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL REFERENCES users(email));
+          CREATE TABLE IF NOT EXISTS sessions(token BLOB PRIMARY KEY,email TEXT,expires REAL);
+          CREATE INDEX IF NOT EXISTS sessions_email ON sessions(email);
+        """)
+        db.commit()
 
 def password_hash(password, salt):
     return Argon2id(salt=salt,length=32,iterations=3,lanes=1,memory_cost=32768).derive(password.encode())
@@ -55,7 +86,9 @@ def seal(email, revision, raw):
     nonce = secrets.token_bytes(12)
     return nonce + cipher.encrypt(nonce, raw, f"{email}:{revision}".encode())
 
-def capacity():
+def capacity(db):
+    if NEON_URL:
+        return db.execute("SELECT pg_database_size(current_database())").fetchone()[0]+2*MAX_VAULT < MAX_DB
     return shutil.disk_usage(DATA).free > RESERVE + 2*MAX_VAULT and dbfile.stat().st_size + 2*MAX_VAULT < MAX_DB
 
 auth_slots = BoundedSemaphore(2)
@@ -105,7 +138,14 @@ class Handler(SimpleHTTPRequestHandler):
 
     def send_json(self,status,data,cookie=None):
         raw=json.dumps(data,separators=(",",":")).encode()
+        encodings = {item.strip().lower() for item in self.headers.get("Accept-Encoding","").split(",")}
+        compressed = len(raw)>=1024 and "gzip" in encodings
+        if compressed:
+            raw=gzip.compress(raw,compresslevel=4)
         self.send_response(status)
+        self.send_header("Vary","Accept-Encoding")
+        if compressed:
+            self.send_header("Content-Encoding","gzip")
         self.send_header("Content-Type","application/json")
         self.send_header("Cache-Control","no-store")
         self.send_header("Content-Length",str(len(raw)))
@@ -128,8 +168,13 @@ class Handler(SimpleHTTPRequestHandler):
             if is_auth and not auth_slots.acquire(blocking=False):
                 raise Problem(429,"Sign-in is busy. Try again shortly.")
             try:
-                with closing(sqlite3.connect(dbfile)) as db, db:
+                with closing(connect()) as db, db:
                     result,cookie=self.api(db,payload)
+                    event = {"/api/signup":"signup","/api/push":"upload"}.get(self.path)
+                    if self.path=="/api/google" and payload.get("mode")=="signup":
+                        event="google-signup-flow"
+                    if event and payload.get("usage") is True:
+                        db.execute("INSERT INTO usage_counts VALUES(?,?,1) ON CONFLICT(day,event) DO UPDATE SET total=usage_counts.total+1",(time.strftime("%Y-%m-%d",time.gmtime()),event))
             finally:
                 if is_auth:
                     auth_slots.release()
@@ -138,7 +183,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(ex.status,{"error":ex.message})
         except (ValueError,TypeError,KeyError):
             self.send_json(400,{"error":"Invalid request."})
-        except (sqlite3.Error,OSError):
+        except (sqlite3.Error,OSError,psycopg.Error if NEON_URL else sqlite3.Error):
             self.send_json(503,{"error":"Storage unavailable. Your device retains its local records."})
 
     def new_session(self,db,email,expires,attributes):
@@ -153,15 +198,18 @@ class Handler(SimpleHTTPRequestHandler):
         attributes="; HttpOnly; SameSite=Strict; Path=/" + ("; Secure" if SECURE else "")
         if endpoint in ("/api/signup","/api/login"):
             if not isinstance(p.get("email"),str):
+                if endpoint.endswith("login"):
+                    raise Problem(401,"Invalid email or password.")
                 raise Problem(400,"Email required.")
-            email,password=p["email"].strip().lower(),p["password"]
+            email,password=p["email"].strip().lower(),p.get("password")
             if not isinstance(password,str) or not re.fullmatch(r"[^@\s]{1,100}@[^@\s]{1,150}",email) or not 12<=len(password)<=256:
+                if endpoint.endswith("login"): raise Problem(401,"Invalid email or password.")
                 raise Problem(400,"Enter an email and a password of 12–256 characters.")
             if not allow_auth(email):
                 raise Problem(429,"Too many attempts. Try again in a minute.")
             db.execute("BEGIN IMMEDIATE")
             if endpoint.endswith("signup"):
-                if not capacity() or db.execute("SELECT count(*) FROM users").fetchone()[0]>=CAP:
+                if not capacity(db) or db.execute("SELECT count(*) FROM users").fetchone()[0]>=CAP:
                     raise Problem(503,"Hosted signup is paused. You can continue locally.")
                 salt=secrets.token_bytes(16)
                 if db.execute("SELECT 1 FROM users WHERE email=?",(email,)).fetchone():
@@ -171,7 +219,7 @@ class Handler(SimpleHTTPRequestHandler):
                 row=db.execute("SELECT salt,password FROM users WHERE email=?",(email,)).fetchone()
                 hashed=password_hash(password,row[0] if row and row[0] else bytes(16))
                 if not row or not row[1] or not hmac.compare_digest(hashed,row[1]):
-                    raise Problem(401,"Check the email and password.")
+                    raise Problem(401,"Invalid email or password.")
             return self.new_session(db,email,expires,attributes)
         if endpoint == "/api/google":
             if not GOOGLE_CLIENT_ID:
@@ -203,7 +251,7 @@ class Handler(SimpleHTTPRequestHandler):
                     raise Problem(404,"Create an account with Google first.")
                 if db.execute("SELECT 1 FROM users WHERE email=?",(email,)).fetchone():
                     raise Problem(409,"This email already has an account. Use its original sign-in method.")
-                if not capacity() or db.execute("SELECT count(*) FROM users").fetchone()[0] >= CAP:
+                if not capacity(db) or db.execute("SELECT count(*) FROM users").fetchone()[0] >= CAP:
                     raise Problem(503,"Hosted signup is paused. You can continue locally.")
                 db.execute("INSERT INTO users(email) VALUES(?)",(email,))
                 db.execute("INSERT INTO google_accounts(subject,email) VALUES(?,?)",(subject,email))
@@ -221,8 +269,19 @@ class Handler(SimpleHTTPRequestHandler):
             return {},"ow_session="+attributes+"; Max-Age=0"
         if p.get("email")!=email:
             raise Problem(403,"This device ledger belongs to another account.")
+        vault_table = "users"
+        if NEON_URL:
+            db.execute("SELECT set_config('openwalley.email',?,true)",(email,))
+            vault_table = "vaults"
+            if endpoint in ("/api/pull","/api/push"):
+                db.execute("INSERT INTO vaults(email) VALUES(?) ON CONFLICT DO NOTHING",(email,))
+        if endpoint=="/api/delete-account":
+            db.execute("DELETE FROM sessions WHERE email=?",(email,))
+            db.execute("DELETE FROM google_accounts WHERE email=?",(email,))
+            db.execute("DELETE FROM users WHERE email=?",(email,))
+            return {},"ow_session="+attributes+"; Max-Age=0"
         if endpoint=="/api/pull":
-            rev,blob=db.execute("SELECT revision,vault FROM users WHERE email=?",(email,)).fetchone()
+            rev,blob=db.execute(f"SELECT revision,vault FROM {vault_table} WHERE email=?",(email,)).fetchone()
             entries=json.loads(cipher.decrypt(blob[:12],blob[12:],f"{email}:{rev}".encode())) if blob else []
             return {"revision":rev,"records":entries},None
         if endpoint!="/api/push":
@@ -241,9 +300,9 @@ class Handler(SimpleHTTPRequestHandler):
             if kind not in ("Food","Travel","Other","Transfer","Income","Opening") or (kind!="Opening" and (kind=="Income")!=(row["cents"]>0)) or (kind=="Transfer" and (row.get("destination") not in ("Cash","Bank") or row["destination"]==row["account"])):
                 raise Problem(400,"Invalid record category or transfer.")
         raw=json.dumps(records,separators=(",",":")).encode()
-        if len(raw)>MAX_VAULT or not capacity():
+        if len(raw)>MAX_VAULT or not capacity(db):
             raise Problem(507,"Sync capacity reached. Your local records are kept.")
-        changed=db.execute("UPDATE users SET vault=?,revision=revision+1 WHERE email=? AND revision=?",(seal(email,rev+1,raw),email,rev))
+        changed=db.execute(f"UPDATE {vault_table} SET vault=?,revision=revision+1 WHERE email=? AND revision=?",(seal(email,rev+1,raw),email,rev))
         if not changed.rowcount:
             raise Problem(409,"Another device updated the ledger. Sync again.")
         return {"revision":rev+1},None

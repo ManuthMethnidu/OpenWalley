@@ -4,13 +4,18 @@
   "scripts": {
     "build:charts": "esbuild charts/geometry.ts --bundle --format=iife --global-name=BklitGeometry --minify --outfile=design/screens/vendor/chart-geometry.js",
     "build:mobile": "node scripts/build-mobile.mjs",
-    "sync:android": "npm run build:mobile && cap sync android"
+    "sync:android": "npm run build:mobile && cap sync android",
+    "build:ledger": "esbuild scripts/ledger-ui.js --bundle --format=iife --global-name=ledgerUI --minify --outfile=design/screens/vendor/ledger-ui.js",
+    "dev": "python3 scripts/dev.py"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
     "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.6.3",
-    "d3-shape": "3.2.1"
+    "@capacitor/haptics": "8.0.2",
+    "d3-shape": "3.2.1",
+    "minisearch": "7.2.0",
+    "number-flow": "0.6.2"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3",

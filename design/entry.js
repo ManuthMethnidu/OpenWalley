@@ -48,7 +48,10 @@ function press(key) {
   fresh = false;
   let next = key === '⌫' ? previous.slice(0, -1) : previous + key;
   if (next === '.') next = '0.';
-  if (/^\d{0,9}(\.\d{0,2})?$/.test(next)) fields.amount.value = next;
+  if (/^\d{0,9}(\.\d{0,2})?$/.test(next)) {
+    fields.amount.value = next;
+    fields.amount.removeAttribute('aria-invalid');
+  }
 }
 for (const key of ['7','8','9','÷','4','5','6','×','1','2','3','−','.','0','⌫','+','=']) {
   const button = document.createElement('button');
@@ -137,7 +140,7 @@ function openEditor(record = null) {
   if(!record)quickLinks.visit("add");
   editing = record;
   entryMetadata = record?.metadata || {};
-  form.reset(); resetCalculation();
+  form.reset(); fields.amount.removeAttribute('aria-invalid'); resetCalculation();
   selectedCategory = 'Groceries';
   showCategory(get('pick'), selectedCategory);
   const now = new Date();
@@ -179,6 +182,7 @@ form.onsubmit = event => {
   }
   const amount = readAmount();
   if (!amount) {
+    markInvalid(fields.amount);
     message.textContent = 'Enter an amount greater than zero with up to two decimal places.';
     return;
   }
@@ -198,7 +202,8 @@ form.onsubmit = event => {
   const updated = {title, category, metadata:entryMetadata, label: title === label ? '' : label,
     account: fields.account.value, destination: transfer ? fields.destination.value : undefined,
     cents: kind === 'Income' ? amount : -amount, dateTime: draftDate};
-  if (window.openWalleyTrial) updated.id = editing?.id || crypto.randomUUID();
+  if (window.openWalleyTrial) updated.id = editing?.id || (crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join(''));
+  ledgerUI.invalidateSearch();
   if (editing) Object.assign(editing,updated);
   else records.unshift(updated);
   let confirmation = editing ? 'Changes saved.' : 'Record added.';

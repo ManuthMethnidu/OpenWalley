@@ -31,7 +31,7 @@ get('back-records').onclick = () => get('detail').close();
 let hidden = displayPreferences.masked;
 
 function money(cents) {
-  if (hidden) return '••••';
+  if (hidden) return maskAmount();
   return (cents / 100).toLocaleString('en-GB', {maximumFractionDigits: 2});
 }
 function render() {
@@ -43,9 +43,9 @@ function render() {
     if (record.category === 'Transfer') balances[record.destination] -= record.cents;
     else if (record.category !== "Opening" && record.cents < 0) spent[record.category] -= record.cents;
   }
-  get('cash').textContent = money(balances.Cash);
-  get('bank').textContent = money(balances.Bank);
-  get('balance').textContent = money(balances.Cash + balances.Bank);
+  ledgerUI.balance(get('cash'), balances.Cash, hidden);
+  ledgerUI.balance(get('bank'), balances.Bank, hidden);
+  ledgerUI.balance(get('balance'), balances.Cash + balances.Bank, hidden);
   const total = Object.values(spent).reduce((sum, cents) => sum + cents, 0);
   get('total').textContent = 'LKR ' + money(total);
   get('bar').replaceChildren();
@@ -63,10 +63,9 @@ function render() {
   }
   get('list').replaceChildren();
   const query = get('query').value.trim().toLowerCase();
-  const visible = expanded ? records.filter(r =>
+  const visible = expanded ? ledgerUI.search(records,query).filter(r =>
     (accountFilter === 'All accounts' || r.account === accountFilter || r.destination === accountFilter)
-    && [r.title,r.category,categoryName(r),r.account,r.destination].join(' ').toLowerCase().includes(query)
-  ).sort((a,b) => recordStamp(b).localeCompare(recordStamp(a))) : records.slice(0,3);
+  ).sort((a,b) => query ? 0 : recordStamp(b).localeCompare(recordStamp(a))) : records.slice(0,3);
   let day = '';
   if (!visible.length) get('list').textContent = 'No matching records.';
   for (const record of visible) {
@@ -93,7 +92,7 @@ function render() {
     button.className = 'record-row';
     button.onclick = () => showDetail(record);
     button.append(categoryIcon(categoryName(record)), description, amount);
-    row.append(button);
+    row.append(button,ledgerUI.shareButton(record.title,record.title+' · '+amount.textContent));
     get('list').append(row);
   }
   try {
