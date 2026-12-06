@@ -102,7 +102,7 @@ Use a charcoal canvas with lighter account cards, a visible neutral edge, and pa
 | Divider | #D1D1D1 | #484848 |
 | Spending segments in label order | #333333 / #777777 / #AAAAAA | #DDDDDD / #AAAAAA / #777777 |
 
-Home follows the device’s appearance on first visit. The three-bar header button opens Menu. Display contains Dark mode and Hide amounts. Both choices are stored on this browser.
+Home follows the device’s appearance on first visit. The three-bar header button opens Menu. Settings contains the Dark mode switch. The lock beside the hamburger toggles amount visibility. Tap the hamburger again, press Escape, or tap outside a menu card to dismiss the menu. Both choices are stored on this browser.
 
 [Home in dark mode](design/home-dark.png) · [Dark component specimens](design/style-guide-dark.png) · [Dark record entry](design/record-entry-dark.png)
 
@@ -147,4 +147,4 @@ Use tabular figures for ledger values. Animate balance changes with Number Flow.
 
 Hide native scrollbar tracks while preserving scrolling. Fade and blur the viewport edge only when content extends past it. Use the same directional cue on horizontal action rows.
 
-During onboarding, center the logo and name in the header. On entry to Home, move the lockup right and fade in the menu on the left. Use the settled layout immediately with reduced motion.
+During onboarding, center the logo and name in the header. On entry to Home, move the lockup left and fade in the amount lock and menu on the right. Use the settled layout immediately with reduced motion.

@@ -125,6 +125,7 @@ function refreshPrivacy() {
   render();
   if (get('detail').open && currentRecord) showDetail(currentRecord);
 }
+window.addEventListener('amountvisibilitychange',refreshPrivacy);
 window.addEventListener('pageshow', refreshPrivacy);
 window.addEventListener('storage', refreshPrivacy);
 setListView();

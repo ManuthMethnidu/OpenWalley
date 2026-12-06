@@ -180,12 +180,12 @@ button,.primary,.secondary { transition:scale 120ms ease-out; }
 #record-dialog > form { margin:0; max-height:min(82dvh,740px); overflow-y:auto; overscroll-behavior:contain; padding:24px; }
 
 .home-mast {container-type:inline-size}
-.home-mast .identity {margin-inline-start:auto;font:650 28px var(--heading);letter-spacing:-.04em}
+.home-mast .identity {margin-inline-end:auto;font:650 28px var(--heading);letter-spacing:-.04em}
 @media(max-width:440px){.home-mast .identity{font-size:24px}}
 @media(prefers-reduced-motion:no-preference){
   .enter-home .home-mast .identity {animation:dock-home-brand 520ms cubic-bezier(.22,.61,.36,1) both}
-  .enter-home .home-mast .hamburger {animation:show-home-menu 260ms 200ms ease-out both}
-  @keyframes dock-home-brand {from{transform:translateX(calc(50% - 50cqw))}}
+  .enter-home .home-mast :is(.hamburger,.amount-lock) {animation:show-home-menu 260ms 200ms ease-out both}
+  @keyframes dock-home-brand {from{transform:translateX(calc(50cqw - 50%))}}
   @keyframes show-home-menu {from{opacity:0}}
 }
 
@@ -193,3 +193,11 @@ button,.primary,.secondary { transition:scale 120ms ease-out; }
 .auth-setup .mast {justify-content:center}
 .auth-setup .mast .setup-brand {display:inline-flex;font:650 24px var(--heading)}
 .auth-setup .mast :is(.mast-actions,#auth-heading) {display:none}
+.mast .amount-lock {margin-inline-start:auto;display:inline-grid;place-items:center;min-width:44px;min-height:44px;border-radius:var(--radius)}
+.mast .amount-lock:hover {background:var(--surface)}
+.amount-lock[aria-pressed=true] .shackle {d:path('M8 11V7a4 4 0 0 1 8 0v4')}
+.mast:has(.amount-lock) {column-gap:4px}
+@media(prefers-reduced-motion:no-preference){
+ .menu-open #surface {animation:reveal-navigation 180ms ease-out}
+ @keyframes reveal-navigation{from{opacity:0;transform:translateY(-5px)}}
+}

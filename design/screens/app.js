@@ -132,17 +132,14 @@ const menuGroups=[
 function displayControls() {
  const group=node('fieldset','','display-controls');
  group.append(node('legend','Display'));
- for(const [key,title] of [['theme','Dark mode'],['amounts','Hide amounts']]){
-   const label=node('label',title),input=node('input');
-   input.type='checkbox';input.dataset.display=key;
-   label.append(input);group.append(label);
- }
+ const label=node('label','Dark mode'), input=node('input');
+ input.type='checkbox';input.dataset.display='theme';
+ label.append(input);group.append(label);
  surface.append(group);
  displayPreferences.apply();
 }
 function menu() {
  surface.append(node('h1','Menu'));
- displayControls();
  for(const [title,items] of menuGroups){surface.append(node('h2',title));const grid=node('div','','menu-grid');
  for(const [name,id,symbol] of items){const item=anchor('',id);item.append(icon(symbol),node('span',name));grid.append(item);}
  surface.append(grid);}
@@ -403,7 +400,7 @@ function renderPage(c) {
  if(c.id===118 && state.collections.payments?.length)surface.append(anchor('View payments',123,'pill'));
  if(c.id===51)surface.append(row('Transfer rules',55));
  if(c.id===77||c.id===73||c.id===67)surface.append(anchor('Back to tools','#menu','back-link'));
- if(c.appearance)displayControls();
+ if(c.id===1)displayControls();
  if(c.id===70&&state.ratePair)surface.append(node('p','Selected pair · '+state.ratePair));
  if(c.id===166)surface.append(row('Notifications',167),row('Wallet dashboard',176),row('Budgets & goals',168));
  if(c.actions){const actions=node('div','','actions');for(const a of c.actions)actions.append(pageAction(c,a));surface.append(scrollRow(actions));}
@@ -443,6 +440,14 @@ function renderRoute() {
   }
   if(overlayParents[id])overlay(current,overlayParents[id]);
  }else menu();
+ document.body.classList.toggle('menu-open',!current);
+ const toggle=document.querySelector('.menu-entry');
+ toggle.setAttribute('aria-expanded',String(!current));
+ toggle.setAttribute('aria-label',current?'Open menu':'Close menu');
+ if (!current && sessionStorage.getItem('ow-opening-menu')===location.href) {
+   history.replaceState({...history.state,menuFromApp:true},'');
+   sessionStorage.removeItem('ow-opening-menu');
+ }
  byId('feedback').textContent=pendingMessage;pendingMessage='';
  document.title=(current?.title||'Menu')+' · OpenWalley';
  window.scrollTo(0,0);if(!byId('state-modal').open)surface.focus({preventScroll:true});
@@ -451,3 +456,17 @@ function renderRoute() {
 window.addEventListener('storage',e=>{if((e.key===draftStore&&current?.charts)||e.key==='openwalley-hide-amounts'||e.key===null)renderRoute();});
 window.addEventListener('pageshow',e=>{if(e.persisted)renderRoute();});
 window.addEventListener('hashchange',renderRoute);renderRoute();
+
+function dismissMenu() {
+  if(history.state?.menuFromApp) history.back();
+  else location.replace('home.html');
+}
+document.addEventListener('click', event=>{
+  if(current || event.target.closest('.menu-grid a'))return;
+  if(!event.target.closest('.amount-lock'))event.preventDefault();
+  dismissMenu();
+});
+document.addEventListener('keydown',event=>{
+  if(!current && event.key==='Escape'){event.preventDefault();dismissMenu();}
+});
+window.addEventListener('amountvisibilitychange',()=>{if(current)renderRoute();});

@@ -16,6 +16,11 @@ const displayPreferences = (() => {
   function apply() {
     if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
     else delete document.documentElement.dataset.theme;
+    const lock=document.querySelector('.amount-lock');
+    if(lock) {
+      lock.setAttribute('aria-pressed',String(masked));
+      lock.title=masked?'Show amounts':'Hide amounts';
+    }
     for (const input of document.querySelectorAll('input[data-display]')) {
       input.checked = input.dataset.display === 'theme' ? (theme ? theme === 'dark' : deviceTheme.matches) : masked;
     }
@@ -32,6 +37,26 @@ const displayPreferences = (() => {
   deviceTheme.addEventListener('change', apply);
   window.addEventListener('pageshow', refresh);
   window.addEventListener('storage', refresh);
+  const menu=document.querySelector('header .menu-entry');
+  if(menu) {
+    const lock=document.createElement('button');
+    lock.type='button';lock.className='amount-lock';lock.setAttribute('aria-label','Hide amounts');
+    lock.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="shackle" d="M8 11V7a4 4 0 0 1 8 0"/><path d="M12 15v2"/></svg>';
+    menu.before(lock);
+    lock.onclick=()=>{
+      masked=!masked;
+      try {localStorage.setItem(amountsKey,String(masked));}catch{}
+      apply();window.dispatchEvent(new Event('amountvisibilitychange'));
+    };
+    document.addEventListener('click',event=>{
+      const link=event.target.closest('a[href]');
+      if(!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+      const url=new URL(link.href);
+      if(url.origin===location.origin && url.pathname.endsWith('/screens.html') && url.hash==='#menu' && url.href!==location.href){
+        sessionStorage.setItem('ow-opening-menu',url.href);
+      }
+    },true);
+  }
   refresh();
   return {get masked() { return masked; }, apply};
 })();
