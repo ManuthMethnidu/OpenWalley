@@ -38,7 +38,7 @@ try {
 <main>
 <section class="summary" aria-labelledby="balance-title">
 <div class="row"><h2 id="balance-title">Total balance</h2><span>All dates</span></div>
-<p class="balance"><strong id="balance"></strong> <small>LKR</small></p>
+<p class="balance"><strong id="balance"></strong> <small data-currency>LKR</small></p>
 <div class="accounts"><div>Cash<strong id="cash"></strong></div><div data-bank>Bank<strong id="bank"></strong></div></div>
 </section>
 <section class="quick-home" aria-label="Quick links"><div class="row"><h2>Quick links</h2><a href="quick-settings.html">Customize</a></div><scroll-row><nav id="quick-destinations" aria-label="Quick destinations"></nav></scroll-row></section>
@@ -56,7 +56,7 @@ try {
 <form id="entry">
 <div class="row"><h2 id="entry-title">New record</h2><button type="button" id="cancel">Cancel</button></div>
 <fieldset class="modes"><legend>Record type</legend><label><input type="radio" name="kind" value="Income" ><span>Income</span></label><label><input type="radio" name="kind" value="Expense" checked><span>Expense</span></label><label data-bank><input type="radio" name="kind" value="Transfer" ><span>Transfer</span></label></fieldset>
-<label>Amount in LKR<input class="amount-input" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="14" required></label>
+<label>Amount in <span data-currency>LKR</span><input class="amount-input" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="14" required></label>
 <div class="selectors"><div role="group" aria-labelledby="account-label"><span id="account-label">Account</span><div class="modes"><label><input type="radio" name="account" value="Cash" checked><span>Cash</span></label><label data-bank><input type="radio" name="account" value="Bank" ><span>Bank</span></label></div></div>
 <label id="category-field">Category<button id="pick" type="button" class="picker">Groceries</button></label>
 <div id="destination-field" role="group" aria-label="To account" hidden>To account<div class="modes"><label><input type="radio" name="destination" value="Bank" checked><span>Bank</span></label><label><input type="radio" name="destination" value="Cash" ><span>Cash</span></label></div></div></div>
@@ -69,7 +69,7 @@ try {
 <label>Search categories<input type="search" id="search-category"></label><section id="frequent"><h3>Frequently used</h3><scroll-row><div id="shortcuts"></div></scroll-row></section><div id="choices"></div><button id="apply-category" class="primary"></button></dialog>
 <dialog id="date-editor" aria-labelledby="date-title"><form id="date-form"><div class="row"><h2 id="date-title">Date &amp; time</h2><button type="button" onclick="this.closest('dialog').close()">Cancel</button></div><p class="draft-summary"></p><label>Date<input type="date" name="date" required></label><label>Time<input type="time" name="time" required></label><p id="draft-note" class="note"></p><button class="primary">Apply to draft</button></form></dialog>
 <dialog id="detail" aria-labelledby="detail-title"><div class="row"><button id="back-records">‹ Back</button><h2 id="detail-title">Record detail</h2></div><p id="detail-category"></p><strong id="detail-amount"></strong><dl id="detail-fields"></dl><button class="primary" id="edit-record">Edit record</button></dialog>
-<script src="trial-config.js"></script><script src="device-feedback.js?v=4"></script><script src="quick-links.js"></script><script src="screens/vendor/ledger-ui.js?v=8"></script><script src="ledger-data.js?v=5"></script><script src="screens/vendor/chart-geometry.js"></script><script src="analytics.js?v=6"></script><script>
+<script src="trial-config.js"></script><script src="device-feedback.js?v=4"></script><script src="quick-links.js"></script><script src="screens/vendor/ledger-ui.js?v=8"></script><script src="ledger-data.js?v=6"></script><script src="hosted-api.js"></script><script src="ledger-sync.js"></script><script src="screens/vendor/chart-geometry.js"></script><script src="analytics.js?v=6"></script><script>
 if (!deviceProfile && localStorage.getItem(profileKey+'-pending')) location.replace('index.html?setup=profile');
 else if(window.openWalleyTrial && !location.search.includes('embedded') && !localStorage.getItem(draftStore) && !localStorage.getItem('openwalley-sync-email') && !localStorage.getItem('openwalley-setup-complete')) location.replace('index.html');
 </script><script src="category-icons.js"></script><script src="scroll-row.js?v=8"></script><script src="theme.js?v=8"></script><script>document.getElementById("sync-link").hidden=!window.openWalleyTrial || window.openWalleySyncAvailable === false</script><script src="home.js?v=8"></script><script src="entry.js?v=5"></script>

@@ -4,7 +4,7 @@ const ledgerCharts = (() => {
  const dayMs=86400000;
  const dayNumber=s=>Math.floor(Date.parse(s+'T00:00:00Z')/dayMs);
  const fmtDay=day=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(day*dayMs);
- const money=cents=>'LKR '+(cents/100).toLocaleString('en-GB',{maximumFractionDigits:2});
+ const money=cents=>currencyCode+' '+(cents/100).toLocaleString('en-GB',{maximumFractionDigits:2});
  function element(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;}
  function figure(title){const f=element('figure',undefined,'finance-chart');f.append(element('figcaption',title));return f;}
  function summarize(records,period,account){
@@ -12,7 +12,7 @@ const ledgerCharts = (() => {
   const events=records.map(r=>({r,day:dayNumber(r.dateTime?.slice(0,10)||('2026-12-'+String(r.day||1).padStart(2,'0')))})).filter(e=>Number.isFinite(e.day)&&e.day<=today).sort((a,b)=>a.day-b.day);
   const first=period==='All dates'?(events[0]?.day??today):today-(period==='7 days'?6:29);
   const balances={...opening},categories=new Map(),daily=new Map();
-  let income=0,expense=0,start=account==='All accounts'?opening.Cash+opening.Bank:opening[account];
+  let income=0,expense=0,start=account==='All accounts'?opening.Cash+opening.Bank:(opening[account]||0);
   for(const {r,day} of events){
    balances[r.account]+=r.cents;
    if(r.destination)balances[r.destination]-=r.cents;
@@ -73,7 +73,7 @@ const ledgerCharts = (() => {
    if(view==='Cash flow'||view==='Reports')content.append(bars('Cash flow',[['Income',d.income],['Expenses',d.expense],['Net',d.income-d.expense]]));
    if(view==='Reports')content.append(bars('Expense breakdown',[...d.categories],'No expenses in this period.'));
    if(view==='Outlook'||view==='Credit'){
-    const items=(collections[view==='Outlook'?'payments':'debts']||[]).filter(i=>(i.fields?.Currency||'LKR')==='LKR');
+    const items=(collections[view==='Outlook'?'payments':'debts']||[]).filter(i=>(i.fields?.Currency||currencyCode)===currencyCode);
     content.append(bars(view==='Outlook'?'Saved planned payments':'Recorded debts',items.filter(i=>Number(i.fields?.Amount)>0).map(i=>[i.title,Math.round(Number(i.fields.Amount)*100)]),view==='Outlook'?'Create a planned payment to see it here.':'Add a debt to see it here.'));
    }
   }

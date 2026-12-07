@@ -1,11 +1,11 @@
-const cacheName = 'openwalley-shell-v12';
+const cacheName = 'openwalley-shell-v13';
 const files = [
   'consent.js','cookies.html','screens/vendor/ledger-ui.js','index.html','home.html','screens.html','sync.html','quick-settings.html','feedback-settings.html',
   'home.css','onboarding.css','tokens.css','screens/screens.css','manifest.webmanifest',
   'brand/icon-192.png','brand/icon-512.png','brand/mark.svg','brand/app-icon.svg',
   'fonts/bricolage.ttf','fonts/dm-sans.ttf','trial-config.js','brand-intro.js','onboarding.js','import-records.js',
   'theme.js','scroll-row.js','ledger-data.js','analytics.js','category-icons.js','quick-links.js','device-feedback.js',
-  'entry.js','home.js','sync.js','quick-settings.js','screens/app.js','screens/catalog.js',
+  'hosted-api.js','ledger-sync.js','screens/accounts.js','entry.js','home.js','sync.js','quick-settings.js','screens/app.js','screens/catalog.js',
   'screens/loans.js','screens/categories.js','screens/receipts.js','screens/vendor/chart-geometry.js','screens/vendor/qrcode.js'
 ];
 const assets = new Set(files.map(path => new URL(path,self.registration.scope).href));

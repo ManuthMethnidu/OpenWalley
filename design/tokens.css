@@ -97,3 +97,6 @@
 /* Keep native scrolling, gestures and keyboard navigation. */
 * { scrollbar-width:none; }
 *::-webkit-scrollbar { display:none; }
+
+/* Ignore double-tap zoom while retaining pinch zoom and scrolling. */
+html, body { touch-action: manipulation; }

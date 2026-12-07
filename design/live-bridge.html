@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>OpenWalley live connection</title></head><body>
+<script type="module">
+import {watchRevision} from './screens/vendor/neon-watch.js';
+let resolve, controller;
+window.addEventListener('message',event=>{
+  if(event.source!==parent || !['capacitor://localhost','null'].includes(event.origin))return;
+  if(event.data?.type==='start' && !controller){
+    controller=new AbortController();
+    const send=(type,revision)=>parent.postMessage({type,revision},event.origin==='null'?'*':event.origin);
+    watchRevision(()=>new Promise(done=>{resolve=done;send('query');}),revision=>send('revision',revision),()=>send('failed'),controller.signal);
+  }else if(event.data?.type==='query' && resolve){
+    const value=event.data.value;
+    if(!value || !/^wss:\/\/[a-z0-9.-]+\.neon\.tech\/$/.test(value.url))return;
+    resolve(value);resolve=null;
+  }
+});
+</script></body></html>

@@ -1,6 +1,6 @@
 # OpenWalley Android preview
 
-The APK bundles the web app in `design/` using Capacitor. Its ledger starts empty and is stored in the app on the phone. Hosted accounts and sync are disabled in this preview.
+The APK bundles the web app in `design/` using Capacitor. Its ledger starts empty and is stored in the app on the phone. Sign in to sync with the hosted ledger while connected.
 
 Install Node.js 22 or newer, JDK 21 and Android SDK Platform 36. Set `JAVA_HOME` and `ANDROID_HOME` to those installations. From the repository root run:
 

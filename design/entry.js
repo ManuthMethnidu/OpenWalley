@@ -1,5 +1,6 @@
 const form = document.getElementById('entry');
 const fields = form.elements;
+const accountValue=()=>form.querySelector('[name=account]:checked')?.value;
 const message = get('entry-message');
 let left = null;
 let operation = '';
@@ -65,7 +66,7 @@ const groups = {Food: ['Groceries', 'Restaurants'], Travel: ['Train fare', 'Bus 
 let selectedCategory, pendingCategory, draftDate;
 const dateForm = get('date-form');
 function updateReceivingAmount() {
-  get('receives').textContent = fields.destination.value + ' receives ' + money(readAmount() || 0) + ' LKR';
+  get('receives').textContent = fields.destination.value + ' receives ' + money(readAmount() || 0) + ' '+currencyCode;
 }
 function updateMode() {
   const transfer = fields.kind.value === 'Transfer';
@@ -80,7 +81,7 @@ form.onchange = updateMode;
 fields.amount.oninput = () => { fresh = false; updateReceivingAmount(); };
 function showSummary(panel) {
   const sign = {Expense:'−',Income:'+',Transfer:''}[fields.kind.value];
-  panel.querySelector('.draft-summary').textContent = sign + money(readAmount() || 0) + ' LKR · ' + fields.account.value;
+  panel.querySelector('.draft-summary').textContent = sign + money(readAmount() || 0) + ' '+currencyCode+' · ' + accountValue();
 }
 function categoryButton(name) {
   const button = document.createElement('button');
@@ -137,9 +138,19 @@ window.addEventListener('storage', event => {
 });
 let entryMetadata = {};
 function openEditor(record = null) {
+  if(!ledgerAccounts.length){location.href='screens.html#3';return;}
   if(!record)quickLinks.visit("add");
   editing = record;
   entryMetadata = record?.metadata || {};
+  for(const field of ['account','destination']){
+    const group=form.querySelector('[name='+field+']').closest('.modes');
+    group.replaceChildren(...ledgerAccounts.map((name,index)=>{
+      const lab=document.createElement('label'),radio=document.createElement('input'),span=document.createElement('span');
+      radio.type='radio';radio.name=field;radio.value=name;radio.checked=index===(field==='destination'&&ledgerAccounts.length>1?1:0);
+      radio.defaultChecked=radio.checked;span.textContent=name;lab.append(radio,span);return lab;
+    }));
+  }
+  form.querySelector('[value=Transfer]').parentElement.hidden=ledgerAccounts.length<2;
   form.reset(); fields.amount.removeAttribute('aria-invalid'); resetCalculation();
   selectedCategory = 'Groceries';
   showCategory(get('pick'), selectedCategory);
@@ -148,7 +159,7 @@ function openEditor(record = null) {
   if (editing) {
     fields.kind.value = editing.destination ? 'Transfer' : editing.cents > 0 ? 'Income' : 'Expense';
     fields.amount.value = String(Math.abs(editing.cents) / 100);
-    fields.account.value = editing.account;
+    form.querySelectorAll('[name=account]').forEach(el=>el.checked=el.value===editing.account);
     if (editing.destination) fields.destination.value = editing.destination;
     selectedCategory = categoryName(editing);
     if (!Object.values(groups).flat().includes(selectedCategory)) selectedCategory = 'Other';
@@ -192,7 +203,7 @@ form.onsubmit = event => {
   }
   const kind = fields.kind.value;
   const transfer = kind === 'Transfer';
-  if (transfer && fields.account.value === fields.destination.value) {
+  if (transfer && accountValue() === fields.destination.value) {
     message.textContent = 'Choose two different accounts.';
     return;
   }
@@ -200,14 +211,14 @@ form.onsubmit = event => {
   const label = kind === 'Expense' ? selectedCategory : '';
   const title = fields.description.value.trim() || label || kind;
   const updated = {title, category, metadata:entryMetadata, label: title === label ? '' : label,
-    account: fields.account.value, destination: transfer ? fields.destination.value : undefined,
+    account: accountValue(), destination: transfer ? fields.destination.value : undefined,
     cents: kind === 'Income' ? amount : -amount, dateTime: draftDate};
   if (window.openWalleyTrial) updated.id = editing?.id || (crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join(''));
   ledgerUI.invalidateSearch();
   if (editing) Object.assign(editing,updated);
   else records.unshift(updated);
   let confirmation = editing ? 'Changes saved.' : 'Record added.';
-  try { localStorage.setItem(draftStore, JSON.stringify(records)); savedLedgerSnapshot=localStorage.getItem(draftStore); void deviceFeedback.confirm(); }
+  try { localStorage.setItem(draftStore, JSON.stringify(records)); savedLedgerSnapshot=localStorage.getItem(draftStore); window.dispatchEvent(new Event("ledgerchange")); void deviceFeedback.confirm(); }
   catch { confirmation = 'Record added for this session. Browser storage is unavailable.'; }
   render();
   dialog.close();
@@ -219,7 +230,7 @@ const launchKinds = {'#new-expense':'Expense','#new-income':'Income','#new-trans
 if (location.hash === '#add-record' || launchKinds[location.hash] || location.hash === '#pick-category') {
   const openInitialRecord = () => {
   openEditor();
-  fields.kind.value = location.hash === '#new-transfer' && !bankEnabled ? 'Expense' : launchKinds[location.hash] || 'Expense';
+  fields.kind.value = location.hash === '#new-transfer' && ledgerAccounts.length<2 ? 'Expense' : launchKinds[location.hash] || 'Expense';
   updateMode();
   if (location.hash === '#pick-category') get('pick').click();
   };
@@ -227,3 +238,10 @@ if (location.hash === '#add-record' || launchKinds[location.hash] || location.ha
   if (arrivals.length) Promise.allSettled(arrivals.map(a=>a.finished)).then(openInitialRecord);
   else openInitialRecord();
 }
+
+window.addEventListener('ledgerreceived',e=>{
+  if(e.detail.prefChanged && !dialog.open){location.reload();return;}
+  if(dialog.open){dialog.addEventListener('close',()=>location.reload(),{once:true});return;}
+  records.splice(0,records.length,...readLedger()); savedLedgerSnapshot=localStorage.getItem(draftStore);
+  ledgerUI.invalidateSearch();render();
+});

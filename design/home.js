@@ -16,7 +16,7 @@ function showDetail(record) {
   currentRecord = record;
   get('edit-record').hidden=record.category==='Opening';
   showCategory(get('detail-category'), categoryName(record));
-  get('detail-amount').textContent = (hidden || record.destination ? '' : record.cents < 0 ? '−' : '+') + money(Math.abs(record.cents)) + ' LKR';
+  get('detail-amount').textContent = (hidden || record.destination ? '' : record.cents < 0 ? '−' : '+') + money(Math.abs(record.cents)) + ' '+currencyCode;
   const items = [['Account',record.account],['To account',record.destination],['Category',record.category],['Date',recordStamp(record).replace('T',' · ')],['Note',record.title],...Object.entries(record.metadata||{}).filter(([key,value])=>value&&!['Note','Date','Time','receiptKey'].includes(key))];
   get('detail-fields').replaceChildren();
   for (const [label,value] of items) {
@@ -36,18 +36,25 @@ function money(cents) {
 }
 function render() {
   for (const el of document.querySelectorAll('[data-bank]')) el.hidden = !bankEnabled;
-  const balances = {...opening};
+  const balances=Object.assign(Object.create(null),opening);
   const spent = {Food: 0, Travel: 0, Other: 0};
   for (const record of records) {
-    balances[record.account] += record.cents;
-    if (record.category === 'Transfer') balances[record.destination] -= record.cents;
+    balances[record.account]=(balances[record.account]||0)+record.cents;
+    if (record.category === 'Transfer') balances[record.destination]=(balances[record.destination]||0)-record.cents;
     else if (record.category !== "Opening" && record.cents < 0) spent[record.category] -= record.cents;
   }
-  ledgerUI.balance(get('cash'), balances.Cash, hidden);
-  ledgerUI.balance(get('bank'), balances.Bank, hidden);
-  ledgerUI.balance(get('balance'), balances.Cash + balances.Bank, hidden);
+  const accounts=document.querySelector('.accounts');
+  accounts.replaceChildren();
+  for(const name of ledgerAccounts){
+    const card=document.createElement('div'), amount=document.createElement('strong');
+    card.append(name,amount);accounts.append(card);ledgerUI.balance(amount,balances[name]||0,hidden);
+  }
+  ledgerUI.balance(get('balance'),ledgerAccounts.reduce((sum,name)=>sum+(balances[name]||0),0),hidden);
+  document.querySelectorAll('[data-currency]').forEach(el=>el.textContent=currencyCode);
+  get('add').disabled=!ledgerAccounts.length;
+  if(!ledgerAccounts.length){const link=document.createElement('a');link.href='screens.html#3';link.textContent='Add an account';accounts.append(link);}
   const total = Object.values(spent).reduce((sum, cents) => sum + cents, 0);
-  get('total').textContent = 'LKR ' + money(total);
+  get('total').textContent = currencyCode+' ' + money(total);
   get('bar').replaceChildren();
   get('legend').replaceChildren();
   for (const [category, cents] of Object.entries(spent)) {
@@ -112,6 +119,8 @@ function setListView() {
 };
 get('expand').onclick = () => { expanded = !expanded; setListView(); };
 get('query').oninput = render;
+const chips=document.querySelector('.chips');
+chips.replaceChildren(...['All accounts',...ledgerAccounts].map(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',String(n==='All accounts'));return b;}));
 for (const chip of document.querySelectorAll('.chips button')) {
   chip.onclick = () => {
     accountFilter = chip.textContent;

@@ -70,6 +70,8 @@ tourStage.addEventListener('touchend', event => {
 
 const params = new URLSearchParams(location.search);
 const profileForm = document.getElementById('profile');
+currencyOptions(profileForm.elements.currency,currencyCode);
+profileForm.elements.currency.disabled=!!localStorage.getItem(preferenceKey) && !!localStorage.getItem('openwalley-sync-email');
 const bankChoice = document.getElementById('use-bank');
 const manual = document.getElementById('manual');
 const fileInput = document.getElementById('import-file');
@@ -114,6 +116,7 @@ else if (!replay && (loadProfile() || (window.openWalleyTrial && existingLedger(
 profileForm.onsubmit = event => {
   event.preventDefault();
   if (!profileForm.elements.name.value.trim() || profileForm.elements.name.value.trim().length>32) { profileForm.elements.name.focus(); return; }
+  document.querySelectorAll('[data-currency]').forEach(el=>el.textContent=profileForm.elements.currency.value);
   showStep('history');
 };
 bankChoice.onchange = () => {
@@ -164,6 +167,7 @@ function complete(entries, bank) {
       }
       throw err;
     }
+    if(!localStorage.getItem(preferenceKey))savePreferences({currency:profileForm.elements.currency.value,accounts:profile.bank?['Cash','Bank']:['Cash']});
     localStorage.setItem(doneKey,'1');
     localStorage.removeItem(profileKey+'-pending');
     document.getElementById('ready-text').textContent = profile.name+', your ledger is ready on this device.';

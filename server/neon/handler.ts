@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { exchangeRates } from "./rates";
 import { Pool } from "pg";
 import { attachDatabasePool } from "@neon/functions";
 import { createRealtime, rawSql } from "@neon/realtime/server";
@@ -63,6 +64,9 @@ function open(id, revision, bytes) {
     ]).toString(),
   );
 }
+function validName(name) {
+  return typeof name === "string" && name.trim() === name && name.length > 0 && name.length <= 48 && !(name in Object.prototype);
+}
 function validate(records) {
   const fields = new Set([
     "id",
@@ -94,7 +98,7 @@ function validate(records) {
       !r.id ||
       ids.has(r.id) ||
       typeof r.title !== "string" ||
-      !["Cash", "Bank"].includes(r.account) ||
+      !validName(r.account) ||
       !["Food", "Travel", "Other", "Income", "Transfer", "Opening"].includes(
         r.category,
       ) ||
@@ -103,7 +107,7 @@ function validate(records) {
       Math.abs(r.cents) >= 1e11 ||
       (r.category !== "Opening" && (r.category === "Income") !== r.cents > 0) ||
       (r.category === "Transfer" &&
-        (!["Cash", "Bank"].includes(r.destination) ||
+        (!validName(r.destination) ||
           r.account === r.destination))
     )
       throw new Problem(400, "Invalid ledger record.");
@@ -197,6 +201,7 @@ async function credentials(db, path, input, cookieAttrs) {
 }
 async function handle(req: Request) {
   const route = new URL(req.url).pathname;
+  if (route === "/api/rates" && req.method === "GET") return exchangeRates(pool);
   if (route === "/api/auth-options" && req.method === "GET")
     return reply({ googleClientId: "", realtime: true });
   if (!route.startsWith("/api/") || req.method !== "POST")
@@ -259,7 +264,7 @@ async function handle(req: Request) {
     else {
       const id = user.id;
       const member = await db.query(
-        "SELECT revision FROM ow_hosted.members WHERE user_id=$1 FOR UPDATE",
+        "SELECT revision,preferences FROM ow_hosted.members WHERE user_id=$1 FOR UPDATE",
         [id],
       );
       if (!member.rowCount) throw new Problem(403, "No hosted ledger.");
@@ -290,9 +295,10 @@ async function handle(req: Request) {
               "Another device updated the ledger. Sync again.",
             );
           validate(input.records);
+          if (input.preferences !== undefined && (!input.preferences || !/^[A-Z]{3}$/.test(input.preferences.currency) || !Array.isArray(input.preferences.accounts) || input.preferences.accounts.length>100 || !input.preferences.accounts.every(validName) || new Set(input.preferences.accounts).size!==input.preferences.accounts.length)) throw new Problem(400,"Invalid ledger preferences.");
           await db.query(
-            "UPDATE ow_hosted.members SET revision=revision+1 WHERE user_id=$1",
-            [id],
+            "UPDATE ow_hosted.members SET revision=revision+1,preferences=coalesce($2::jsonb,preferences) WHERE user_id=$1",
+            [id,input.preferences ? JSON.stringify({currency:input.preferences.currency,accounts:input.preferences.accounts}) : null],
           );
           if (input.usage === true) await usage(db, "upload");
         }
@@ -306,6 +312,7 @@ async function handle(req: Request) {
           result = reply({
             revision: rev,
             records: open(id, rev, vault.rows[0]?.ciphertext),
+            ...(member.rows[0].preferences ? {preferences:member.rows[0].preferences} : {}),
           });
         } else {
           await db.query(

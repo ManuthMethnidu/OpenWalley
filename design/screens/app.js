@@ -66,13 +66,13 @@ function ledger(mode,masked,query='') {
  const el=node('section');const records=readLedger();
  if(mode==='records'){
    const selected=ledgerUI.search(records,query);
-   selected.forEach(r=>el.append(row(r.title+' · '+(masked?maskAmount():'LKR '+number(r.cents/100)),'home.html#records')));
+   selected.forEach(r=>el.append(row(r.title+' · '+(masked?maskAmount():currencyCode+' '+number(r.cents/100)),'home.html#records')));
    if(!selected.length)el.append(node('p','No matching records.'));return el;
  }
  const totals={...opening};
- for(const r of records){totals[r.account]+=r.cents;if(r.destination)totals[r.destination]-=r.cents;}
- const metric=node('div','','metric');metric.append(node('small',mode==='cash'?'Cash balance':'Total balance'),node('strong',masked?maskAmount()+' LKR':number((mode==='cash'?totals.Cash:totals.Cash+totals.Bank)/100)+' LKR'));el.append(metric);
- if(mode!=='cash')for(const name of ledgerAccounts)el.append(row(name+' · '+(masked?maskAmount():number(totals[name]/100)),name==='Cash'?171:3));
+ for(const r of records){totals[r.account]=(totals[r.account]||0)+r.cents;if(r.destination)totals[r.destination]=(totals[r.destination]||0)-r.cents;}
+ const metric=node('div','','metric');metric.append(node('small',mode==='cash'?'Cash balance':'Total balance'),node('strong',masked?maskAmount()+' '+currencyCode:number((mode==='cash'?totals.Cash:ledgerPreferences().accounts.reduce((s,n)=>s+(totals[n]||0),0))/100)+' '+currencyCode));el.append(metric);
+ if(mode!=='cash')for(const name of ledgerPreferences().accounts)el.append(row(name+' · '+(masked?maskAmount():number(totals[name]/100)),name==='Cash'?171:3));
  return el;
 }
 function special(to,label) {
@@ -89,7 +89,7 @@ function special(to,label) {
       &&(!filters['Payment type']||filters['Payment type']==='All'||filters['Payment type']===(r.metadata?.['Payment type']||r.account))
       &&(filters['Include transfers']!==false||!r.destination);
    });
-   const rows=[['Name','Account','Category','Amount (LKR)','Date','Destination'],...data.map(r=>[r.title,r.account,r.category,r.cents/100,r.dateTime||('2026-12-'+String(r.day||1).padStart(2,'0')),r.destination||''])];
+   const rows=[['Name','Account','Category','Amount ('+currencyCode+')','Date','Destination'],...data.map(r=>[r.title,r.account,r.category,r.cents/100,r.dateTime||('2026-12-'+String(r.day||1).padStart(2,'0')),r.destination||''])];
    if(to==='#print'){
      const print=document.createElement('section');print.id='print-ledger';print.append(node('h1','Records'));
      const table=node('table');table.dataset.responsive='';for(const record of rows){const tr=node('tr');record.forEach((cell,i)=>{const td=node('td',cell);td.dataset.label=rows[0][i];tr.append(td);});table.append(tr);}print.append(table);
@@ -116,11 +116,12 @@ function special(to,label) {
    const email=node('input');email.type='email';email.placeholder='you@example.com';email.autocomplete='off';const lab=node('label','Email');lab.append(email);
    openSheet('Hosted account',node('p','Hosted registration is a preview. No information is sent.'),lab,anchor('Continue offline','home.html','primary-link'));return;
  }
+ if(to==='#rates'){go(70);return;}
  if(to==='#group'||to==='#subcategory'){
    if(to==='#subcategory'){openSheet(label,node('p','Category nature: '+(current.fields?.find(f=>f.name==='Category nature')?.value||'Want')),anchor('Add subcategory',current.title==='Miscellaneous'?26:10));return;}
    const input=node('input');input.placeholder='Group name';openSheet('Create local group',input,button('Create',()=>{if(!input.value.trim())return;(state.collections.groups||=[]).push({title:input.value.trim()});persist();sheet.close();renderRoute();},'primary'));return;
  }
- const info={'#terms':['Terms of service','Hosted services are not enabled in this prototype.'],'#rates':['Exchange rates','Rates shown here are sample values. Enter a rate manually for this preview.'],'#signup':['Hosted signup','This local prototype has no hosted registration service. Continue offline to use the ledger.'],'#privacy':['Privacy','This prototype stores local edits in this browser.'], '#base':['Base currency','LKR is the reference currency for this ledger.'],'#social':[label,'No project profile has been configured for this service.']};
+ const info={'#terms':['Terms of service','Hosted services are not enabled in this prototype.'],'#rates':['Exchange rates','Rates shown here are sample values. Enter a rate manually for this preview.'],'#signup':['Hosted signup','This local prototype has no hosted registration service. Continue offline to use the ledger.'],'#privacy':['Privacy','This prototype stores local edits in this browser.'], '#base':['Base currency',currencyCode+' is the reference currency for this ledger.'],'#social':[label,'No project profile has been configured for this service.']};
  const [title,copy]=info[to]||[label,''];openSheet(title,node('p',copy));
 }
 const menuGroups=[
@@ -257,9 +258,9 @@ function shopping(c) {
  const list=state.items[lastList] ||= (c.id===80?[]:[{name:'Milk',price:6,done:c.id===83}]);
  surface.append(node('h2',lastList));const lines=node('div');surface.append(lines);
  function refresh(){lines.replaceChildren();if(!list.length)lines.append(node('p','No items in this list.','subtle'));for(const item of list){
-  const lab=node('label',item.name+' · LKR '+displayAmount(item.price||0),'toggle'),check=node('input');check.type='checkbox';check.checked=!!item.done;check.onchange=()=>{item.done=check.checked;persist();};lab.append(check);lines.append(lab,ledgerUI.shareButton(item.name,lab.textContent));
+  const lab=node('label',item.name+' · '+currencyCode+' '+displayAmount(item.price||0),'toggle'),check=node('input');check.type='checkbox';check.checked=!!item.done;check.onchange=()=>{item.done=check.checked;persist();};lab.append(check);lines.append(lab,ledgerUI.shareButton(item.name,lab.textContent));
  }}
- refresh();const f=node('form'),name=node('input'),price=node('input');name.required=true;price.type='number';price.min='0';price.step='0.01';const l=node('label','Item name'),p=node('label','Price in LKR');l.append(name);p.append(price);const add=node('button','Add item','primary');f.append(l,p,add);
+ refresh();const f=node('form'),name=node('input'),price=node('input');name.required=true;price.type='number';price.min='0';price.step='0.01';const l=node('label','Item name'),p=node('label','Price in '+currencyCode);l.append(name);p.append(price);const add=node('button','Add item','primary');f.append(l,p,add);
  f.onsubmit=e=>{e.preventDefault();if(!name.value.trim())return;list.push({name:name.value.trim(),price:Number(price.value),done:false});persist();f.reset();refresh();};surface.append(f);
 }
 function barcode(c,value) {
@@ -284,7 +285,7 @@ function visuals(c) {
  const el=node('div','','visual');if(c.visual==='scanner'){el.classList.add('scan');el.append(node('span','Barcode viewfinder'));}
  if(c.visual==='map'){el.classList.add('map-preview');el.append(icon('goal'),node('p','No recorded places'));}
  if(c.visual==='goal'){const goal=state.forms[87]||state.forms[93]||{};const saved=Number(goal['Saved already']||0)+Number(state.goalSaved||0),target=Number(goal['Target amount']||10000);
- const progress=node('progress');progress.max=target||1;progress.value=saved;el.append(node('h2',number(Math.round(saved/(target||1)*100))+'%'),progress,node('p',displayAmount(saved)+' / '+displayAmount(target)+' LKR'));}
+ const progress=node('progress');progress.max=target||1;progress.value=saved;el.append(node('h2',number(Math.round(saved/(target||1)*100))+'%'),progress,node('p',displayAmount(saved)+' / '+displayAmount(target)+' '+currencyCode));}
  if(c.visual==='scanner'){
    const image=node('input');image.type='file';image.accept='image/*';image.setAttribute('capture','environment');
    const pick=node('label','Scan a photo');pick.append(image);el.append(pick);
@@ -358,6 +359,9 @@ function illustration(c) {
 }
 function renderPage(c) {
  navigation(c);
+ if(c.id===3||c.id===169){accountManager();return;}
+ if(c.id===29){accountManager();return;}
+ if(c.id===70||c.id===71){showRates();return;}
  if(c.id===192){investmentLoans.createForm();return;}
  if(c.id===30)investmentLoans.overview();
  if(c.id>=127&&c.id<=152){
@@ -395,7 +399,7 @@ function renderPage(c) {
    const sort=state.forms[125]?.['Sort by']||'',filter=state.forms[124]||{};
    const entries=(state.collections.payments||[]).filter(p=>(!filter.Type||filter.Type==='All'||p.fields.Type===filter.Type)&&(!filter.Category||p.fields.Category?.toLowerCase().includes(filter.Category.toLowerCase())));
    entries.sort((a,b)=>{if(sort.includes('Name'))return a.title.localeCompare(b.title)*(sort.includes('Z to A')?-1:1);return String(a.fields['Start date']).localeCompare(String(b.fields['Start date']))*(sort.includes('oldest')?1:-1);});
-   for(const p of entries)surface.append(row(p.title+' · LKR '+displayAmount(p.fields.Amount),0,()=>{drafts.set(120,{...p.fields});state.editingItem={collection:'payments',title:p.title};go(120);}),ledgerUI.shareButton(p.title,p.title));
+   for(const p of entries)surface.append(row(p.title+' · '+currencyCode+' '+displayAmount(p.fields.Amount),0,()=>{drafts.set(120,{...p.fields});state.editingItem={collection:'payments',title:p.title};go(120);}),ledgerUI.shareButton(p.title,p.title));
  }
  if(c.file)upload(c);if(c.items)shopping(c);if(c.id!==123)drawCollections(c);
  if(c.id===127||c.id===128||c.id===130){
@@ -491,3 +495,5 @@ window.addEventListener('amountvisibilitychange',()=>{
   }
   document.querySelector('.amount-lock')?.focus({preventScroll:true});
 });
+
+window.addEventListener('ledgerreceived',e=>{if(!sheet.open&&!surface.querySelector('form')){if(e.detail.prefChanged)location.reload();else renderRoute();}});

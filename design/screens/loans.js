@@ -1,7 +1,7 @@
 // Investment amounts use integer LKR cents. Each completed period rounds once.
 const investmentLoans = (() => {
   const prefix = draftStore + '-investment-loan-';
-  const money = cents => 'LKR ' + displayAmount(cents / 100);
+  const money = cents => currencyCode+' ' + displayAmount(cents / 100);
   const newId = () => window.crypto.randomUUID?.() || Date.now() + '-' + Math.random().toString(36).slice(2);
   const cadence = months => months === 1 ? 'monthly' : 'annually';
 
@@ -51,7 +51,7 @@ const investmentLoans = (() => {
   function createForm() {
     const form = node('form');
     const name = inputField(form, 'Borrower or loan name', 'text', {maxLength: 80});
-    const principal = inputField(form, 'Principal (LKR)', 'number', {min: '0.01', max: '999999999999', step: '0.01', placeholder: '50000'});
+    const principal = inputField(form, 'Principal ('+currencyCode+')', 'number', {min: '0.01', max: '999999999999', step: '0.01', placeholder: '50000'});
     const start = inputField(form, 'Start date', 'date', {min: '1900-01-01', max: '9998-12-31', value: localDate()});
     const rate = inputField(form, 'Interest rate (%)', 'number', {min: '0', max: '100', step: 'any', placeholder: '7'});
     const terms = {};
@@ -97,7 +97,7 @@ const investmentLoans = (() => {
 
   function payoutForm(key, loan) {
     const form = node('form');
-    const amount = inputField(form, 'Payout received (LKR)', 'number', {min: '0.01', max: '999999999999', step: '0.01'});
+    const amount = inputField(form, 'Payout received ('+currencyCode+')', 'number', {min: '0.01', max: '999999999999', step: '0.01'});
     const when = inputField(form, 'Date received', 'date', {min: loan.start, max: localDate(), value: localDate()});
     form.append(node('button', 'Record income', 'primary'));
     form.onsubmit = event => {

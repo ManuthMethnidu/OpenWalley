@@ -7,11 +7,11 @@
 
 # Local-first personal finance
 
-OpenWalley is a local-first personal finance app for the web, Android, and iOS. Start with a cash balance or import existing records from CSV, then track income, expenses, and transfers in LKR. You can use the ledger offline without creating an account. Bank accounts are optional, and receipt photos stay on the device where you add them.
+OpenWalley is a local-first personal finance app for the web, Android, and iOS. Start with a cash balance or import existing records from CSV, then track income, expenses, and transfers in your chosen ledger currency. You can use the ledger offline without creating an account. Bank accounts are optional, and receipt photos stay on the device where you add them.
 
-**[Open the web app](https://openwalley.mteck.tech)** · **[Download Android Preview 7](https://github.com/ManuthMethnidu/OpenWalley/releases/download/android-v0.2.0-preview.7/OpenWalley-0.2.0-preview.7.apk)** · [Release notes and SHA-256 checksum](https://github.com/ManuthMethnidu/OpenWalley/releases/tag/android-v0.2.0-preview.7)
+**[Open the web app](https://openwalley.mteck.tech)** · **[Download Android Preview 8](https://github.com/ManuthMethnidu/OpenWalley/releases/download/android-v0.2.0-preview.8/OpenWalley-0.2.0-preview.8.apk)** · [Release notes and SHA-256 checksum](https://github.com/ManuthMethnidu/OpenWalley/releases/tag/android-v0.2.0-preview.8)
 
-**[Download the unsigned iOS preview](https://github.com/ManuthMethnidu/OpenWalley/releases/tag/ios-preview.1)**. Sign the IPA with your Apple development identity and a provisioning profile for your device before installing it. Both mobile previews bundle the interface with Capacitor and store the ledger on the device with hosted sync disabled.
+**[Download the unsigned iOS preview](https://github.com/ManuthMethnidu/OpenWalley/releases/tag/ios-preview.2)**. Sign the IPA with your Apple development identity and a provisioning profile for your device before installing it. Both mobile previews bundle the interface with Capacitor and store the ledger on the device with optional Neon account sync.
 
 ## Run the web app locally
 

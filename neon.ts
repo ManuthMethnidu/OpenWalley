@@ -7,6 +7,7 @@ export default defineConfig({
       allowedOrigins: [
         "https://openwalley.mteck.tech",
         "http://localhost:8419",
+        "https://localhost",
       ],
     },
   },

@@ -140,6 +140,7 @@
 <form id="profile" hidden><button type="button" data-back="welcome">‹ Back</button>
 <h2>About you</h2><p>Your profile stays on this device.</p>
 <label>Name (up to 32 characters)<input name="name" maxlength="32" autocomplete="given-name" required></label>
+<label>Ledger currency<select name="currency" required></select></label>
 <label>Age (optional)<input name="age" type="number" min="1" max="120" step="1" inputmode="numeric"></label>
 <button class="primary">Continue</button></form>
 <section id="history" hidden><button type="button" data-back="profile">‹ Back</button>
@@ -151,10 +152,10 @@
 <button class="secondary" id="manual">Enter opening balance</button>
 </section>
 <form id="balances" hidden><button type="button" data-back="history">‹ Back</button><h2>Opening balance</h2>
-<label>Cash <span class="amount"><input name="Cash" inputmode="decimal" placeholder="0.00" maxlength="12"><small>LKR</small></span></label>
+<label>Cash <span class="amount"><input name="Cash" inputmode="decimal" placeholder="0.00" maxlength="12"><small data-currency>LKR</small></span></label>
 <label class="quick-option"><input id="use-bank" type="checkbox">Add a bank account</label>
-<label id="bank-balance" hidden>Bank <span class="amount"><input name="Bank" inputmode="decimal" placeholder="0.00" maxlength="13"><small>LKR</small></span></label>
+<label id="bank-balance" hidden>Bank <span class="amount"><input name="Bank" inputmode="decimal" placeholder="0.00" maxlength="13"><small data-currency>LKR</small></span></label>
 <button class="primary">Create ledger</button></form>
 <section id="ready" hidden><h2>Your ledger is ready</h2><p id="ready-text"></p><a class="primary" href="home.html#add-record">Add your first record</a><a class="secondary" href="home.html">Open Home</a><a id="connect" class="secondary" href="sync.html">Set up device sync</a></section>
 <p id="notice" role="status"></p></main>
-<script src="trial-config.js"></script><script src="device-feedback.js?v=4"></script><script src="theme.js?v=8"></script><script src="ledger-data.js?v=5"></script><script src="brand-intro.js?v=7"></script><script src="import-records.js"></script><script src="onboarding.js?v=6"></script></body></html>
+<script src="trial-config.js"></script><script src="device-feedback.js?v=4"></script><script src="theme.js?v=8"></script><script src="ledger-data.js?v=6"></script><script src="hosted-api.js"></script><script src="ledger-sync.js"></script><script src="brand-intro.js?v=7"></script><script src="import-records.js"></script><script src="onboarding.js?v=6"></script></body></html>

@@ -26,4 +26,8 @@ GRANT SELECT, INSERT, UPDATE ON ow_hosted.vaults TO ow_ledger_runtime;
 CREATE TABLE IF NOT EXISTS ow_hosted.usage (
   day date NOT NULL, event text NOT NULL, total bigint NOT NULL, PRIMARY KEY(day,event)
 );
+ALTER TABLE ow_hosted.members ADD COLUMN IF NOT EXISTS preferences jsonb;
+CREATE TABLE IF NOT EXISTS ow_hosted.exchange_rates (
+  base text PRIMARY KEY, rates jsonb NOT NULL, rate_date date NOT NULL, refreshed_at timestamptz NOT NULL
+);
 COMMIT;
