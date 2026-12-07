@@ -6,7 +6,7 @@ const ledgerSync=(()=>{
   const equal=(a,b)=> a===b || (!!a && !!b && Object.keys({...a,...b}).every(k=>JSON.stringify(a[k])===JSON.stringify(b[k])));
   const publicRow=({id,title,category,account,cents,dateTime,day,label,destination})=>
     JSON.parse(JSON.stringify({id,title,category,account,cents,dateTime,day,label,destination}));
-  const active=()=>localStorage.getItem(emailKey)&&!localStorage.getItem('ow-signed-out');
+  const active=()=>localStorage.getItem('ow-signed-out')?null:localStorage.getItem(emailKey);
   async function exchange(){
     const email=active();
     if(!email)return;
