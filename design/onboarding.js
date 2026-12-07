@@ -3,7 +3,7 @@ const balanceForm=document.getElementById('balances');
 const notice=document.getElementById('notice');
 function showStep(id){
   for(const step of ['tour','welcome','profile','history','balances','ready']) document.getElementById(step).hidden=step!==id;
-  const heading=document.querySelector(id==='tour' ? '.tour-slide:not([hidden]) h1' : '#'+id+' h1');
+  const heading=document.querySelector(id==='tour' ? '.tour-slide:not([hidden]) h2' : '#'+id+' h2');
   heading.tabIndex=-1;
   heading.focus();
 }
@@ -35,7 +35,7 @@ function selectSlide(index) {
 slides.forEach((slide, index) => {
   const dot = document.createElement('button');
   dot.type = 'button';
-  dot.setAttribute('aria-label', 'Slide ' + (index + 1) + ' of ' + slides.length + ', ' + slide.querySelector('h1').textContent);
+  dot.setAttribute('aria-label', 'Slide ' + (index + 1) + ' of ' + slides.length + ', ' + slide.querySelector('h2').textContent);
   dot.onclick = () => selectSlide(index);
   dots.append(dot);
 });

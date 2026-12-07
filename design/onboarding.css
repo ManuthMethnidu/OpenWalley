@@ -1,6 +1,6 @@
 .wordmark{font:650 28px var(--heading);letter-spacing:-.04em}
 .setup{display:block;max-width:480px;padding:clamp(24px,8vh,64px) 24px}
-.setup h1{font-size:clamp(34px,7vw,46px);line-height:1.07}
+.setup h2{font-size:clamp(34px,7vw,46px);line-height:1.07}
 .setup p{color:var(--quiet);line-height:1.55;margin:14px 0 26px}
 .setup .primary,.setup .secondary{display:grid;place-items:center;min-height:48px;text-decoration:none;font-size:16px}
 .setup .primary{margin-top:20px}.setup .secondary{margin-top:7px}
@@ -13,7 +13,7 @@
 .tour-stage { touch-action:pan-y pinch-zoom; }
 .tour-art { display:block; width:min(100%, 360px); height:clamp(180px,36svh,350px); margin:0 auto; overflow:visible; }
 .tour-copy { min-height:8rem; }
-.tour-copy h1 { font-size:clamp(30px,6.6vw,40px); text-wrap:balance; }
+.tour-copy h2 { font-size:clamp(30px,6.6vw,40px); text-wrap:balance; }
 .tour-copy p { max-width:34ch; margin:12px auto 0; text-wrap:pretty; }
 .tour-art .shadow { fill:var(--surface); }
 .tour-art .cover { fill:var(--ink); stroke:var(--ink); stroke-width:2; stroke-linejoin:round; }

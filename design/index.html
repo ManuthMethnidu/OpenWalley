@@ -1,7 +1,15 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Set up your ledger · OpenWalley</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<title>OpenWalley · Local-first personal finance</title>
+<meta name="theme-color" content="#171717">
 <meta name="description" content="Track income, expenses and account balances in an open-source personal ledger that works offline.">
 <link rel="canonical" href="https://openwalley.mteck.tech/">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="brand/icon-192.png">
+<meta property="og:locale" content="en_US">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="OpenWalley">
 <meta property="og:url" content="https://openwalley.mteck.tech/">
@@ -18,6 +26,21 @@
 <meta name="twitter:image" content="https://openwalley.mteck.tech/brand/openwalley-social.png">
 <meta name="twitter:image:alt" content="OpenWalley wallet mark and wordmark above “Local-first personal finance” on light gray.">
 
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "@id": "https://openwalley.mteck.tech/#app",
+  "url": "https://openwalley.mteck.tech/",
+  "name": "OpenWalley",
+  "description": "Track income, expenses and account balances in an open-source personal ledger that works offline.",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Web",
+  "inLanguage": "en",
+  "isAccessibleForFree": true,
+  "sameAs": "https://github.com/ManuthMethnidu/OpenWalley"
+}
+</script>
 <script>
   // Set the opening frame before the page paints, including on a slow phone.
   if ((!location.search || ['1', null].includes(new URLSearchParams(location.search).get('tour'))) &&
@@ -27,18 +50,18 @@
   }
 </script>
 <style>html.intro-running:not(.intro-ready) {background:#000} .intro-running body {visibility:hidden}</style>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="brand/app-icon.svg"><link rel="apple-touch-icon" href="brand/touch-icon.png"><link rel="stylesheet" href="home.css?v=8"><link rel="stylesheet" href="onboarding.css?v=5">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="brand/app-icon.svg"><link rel="apple-touch-icon" href="brand/touch-icon.png"><link rel="stylesheet" href="home.css?v=8"><link rel="stylesheet" href="onboarding.css?v=6">
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
-<body><div id="intro-curtain" aria-hidden="true"></div><header><div class="mast"><strong class="wordmark" id="tour-brand">
+<body><div id="intro-curtain" aria-hidden="true"></div><header><div class="mast"><h1 class="wordmark" id="tour-brand">
   <svg class="brand-symbol" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor">
     <path d="M23 14 38 5v22l-15 9ZM42 13l3-1.5v19L23 42v-3.5L42 28.5Z"/>
     <path class="brand-leaf" d="M3 9 20 15.5V38L3 31.5Z"/>
   </svg><span class="brand-name">OpenWalley</span>
-</strong></div></header>
+</h1></div></header>
 <main class="setup"><section id="tour" aria-label="Welcome to OpenWalley" aria-roledescription="carousel">
   <div class="tour-stage" id="tour-stage" aria-live="polite" aria-atomic="true">
     <article class="tour-slide debut">
@@ -52,7 +75,7 @@
           <ellipse cx="204" cy="152" rx="18" ry="7"/><path d="M186 152v16c0 9 36 9 36 0v-16m-36 8c0 9 36 9 36 0"/>
         </g>
       </svg>
-      <div class="tour-copy"><h1>Your finances in one place</h1><p>Keep cash, bank balances, and everyday spending in a single ledger.</p></div>
+      <div class="tour-copy"><h2>Your finances in one place</h2><p>Track cash, bank balances, and everyday spending in an open-source ledger that works offline.</p></div>
     </article>
     <article class="tour-slide" hidden>
       <svg class="tour-art" viewBox="0 0 320 240" fill="none" aria-hidden="true">
@@ -60,7 +83,7 @@
         <g class="art-enter"><path class="card" d="m59 98 62-35 61 35zM65 154h112v10H65z"/><path class="engrave heavy" d="M78 108v37m28-37v37m28-37v37m28-37v37"/></g>
         <g class="art-follow"><rect class="cover" x="156" y="115" width="92" height="62" rx="8"/><path class="slot" d="M166 134h72m-72 27h27"/><circle cx="228" cy="159" r="6" class="clasp"/></g>
       </svg>
-      <div class="tour-copy"><h1>Bring your accounts together</h1><p>Start with cash. Add a bank account if you use one.</p></div>
+      <div class="tour-copy"><h2>Bring your accounts together</h2><p>Start with cash. Add a bank account if you use one.</p></div>
     </article>
     <article class="tour-slide" hidden>
       <svg class="tour-art" viewBox="0 0 320 240" fill="none" aria-hidden="true">
@@ -70,7 +93,7 @@
         <g class="bar-grow third"><path class="engrave heavy" d="M85 152h43"/></g>
         <path class="fine-rule" d="M84 102h151m-151 32h151"/>
       </svg>
-      <div class="tour-copy"><h1>Track your spending</h1><p>Record an expense and see how much of your spending goes to each category.</p></div>
+      <div class="tour-copy"><h2>Track your spending</h2><p>Record an expense and see how much of your spending goes to each category.</p></div>
     </article>
     <article class="tour-slide" hidden>
       <svg class="tour-art" viewBox="0 0 320 240" fill="none" aria-hidden="true">
@@ -78,7 +101,7 @@
         <g class="step-rise"><path class="card" d="M74 177v-31h34v31z"/></g><g class="step-rise second"><path class="card" d="M123 177v-64h34v64z"/></g>
         <g class="step-rise third"><path class="cover" d="M172 177V88h35v89z"/><path class="engrave" d="M206 87V49l35 6-35 14"/></g>
       </svg>
-      <div class="tour-copy"><h1>Save toward a goal</h1><p>Give your goal a target and see how much you still need to set aside.</p></div>
+      <div class="tour-copy"><h2>Save toward a goal</h2><p>Give your goal a target and see how much you still need to set aside.</p></div>
     </article>
     <article class="tour-slide" hidden>
       <svg class="tour-art" viewBox="0 0 320 240" fill="none" aria-hidden="true">
@@ -86,7 +109,7 @@
         <g transform="rotate(-90 160 121)"><circle class="ring-reveal" cx="160" cy="121" r="61" pathLength="100" stroke="var(--ink)" stroke-width="23" stroke-dasharray="58 42"/></g>
         <g class="art-follow"><ellipse class="card" cx="204" cy="159" rx="28" ry="10"/><path class="card" d="M176 159v16c0 13 56 13 56 0v-16c0 13-56 13-56 0Z"/><path class="fine-rule" d="M176 167c0 13 56 13 56 0"/></g>
       </svg>
-      <div class="tour-copy"><h1>Budget your money</h1><p>Set a spending limit for the month and check what’s left as you go.</p></div>
+      <div class="tour-copy"><h2>Budget your money</h2><p>Set a spending limit for the month and check what’s left as you go.</p></div>
     </article>
     <article class="tour-slide" hidden>
       <svg class="tour-art" viewBox="0 0 320 240" fill="none" aria-hidden="true">
@@ -94,7 +117,7 @@
         <path class="fine-rule" d="M146 90h53m-53 34h53m-53 34h53"/>
         <path class="tick" pathLength="1" d="m114 87 6 6 11-13"/><path class="tick second" pathLength="1" d="m114 121 6 6 11-13"/><path class="tick third" pathLength="1" d="m114 155 6 6 11-13"/>
       </svg>
-      <div class="tour-copy"><h1>Plan what comes next</h1><p>Keep upcoming payments together and review them alongside your daily records.</p></div>
+      <div class="tour-copy"><h2>Plan what comes next</h2><p>Keep upcoming payments together and review them alongside your daily records.</p></div>
     </article>
   </div>
   <nav class="tour-nav" aria-label="Tour slides">
@@ -109,29 +132,29 @@
 
 <section id="welcome" hidden>
 <button type="button" data-back="tour">‹ Back</button>
-<h1>Start your ledger</h1><p>Keep your ledger on this device or create an account to sync between devices.</p>
+<h2>Start your ledger</h2><p>Keep your ledger on this device or create an account to sync between devices.</p>
 <button class="primary" id="local">Continue locally</button>
 <a class="secondary" href="sync.html?mode=signup&amp;setup=1">Sign up</a>
 <a class="secondary" href="sync.html?mode=login&amp;setup=1">Sign in</a>
 </section>
 <form id="profile" hidden><button type="button" data-back="welcome">‹ Back</button>
-<h1>About you</h1><p>Your profile stays on this device.</p>
+<h2>About you</h2><p>Your profile stays on this device.</p>
 <label>Name (up to 32 characters)<input name="name" maxlength="32" autocomplete="given-name" required></label>
 <label>Age (optional)<input name="age" type="number" min="1" max="120" step="1" inputmode="numeric"></label>
 <button class="primary">Continue</button></form>
 <section id="history" hidden><button type="button" data-back="profile">‹ Back</button>
-<h1>Bring your records</h1><p id="history-copy">Import previous records or start with the cash you have today.</p>
+<h2>Bring your records</h2><p id="history-copy">Import previous records or start with the cash you have today.</p>
 <label>Previous records (.csv or .json)<input id="import-file" type="file" accept=".csv,.json,text/csv,application/json"></label>
 <p class="note">CSV needs a name and signed amount. Optional columns include date, account, category, and destination. JSON accepts an OpenWalley record list.</p>
 <label id="import-date-label" hidden>Date for undated records<input id="import-date" type="date"></label>
 <p id="import-summary" role="status"></p><button class="primary" id="use-import" disabled>Use these records</button>
 <button class="secondary" id="manual">Enter opening balance</button>
 </section>
-<form id="balances" hidden><button type="button" data-back="history">‹ Back</button><h1>Opening balance</h1>
+<form id="balances" hidden><button type="button" data-back="history">‹ Back</button><h2>Opening balance</h2>
 <label>Cash <span class="amount"><input name="Cash" inputmode="decimal" placeholder="0.00" maxlength="12"><small>LKR</small></span></label>
 <label class="quick-option"><input id="use-bank" type="checkbox">Add a bank account</label>
 <label id="bank-balance" hidden>Bank <span class="amount"><input name="Bank" inputmode="decimal" placeholder="0.00" maxlength="13"><small>LKR</small></span></label>
 <button class="primary">Create ledger</button></form>
-<section id="ready" hidden><h1>Your ledger is ready</h1><p id="ready-text"></p><a class="primary" href="home.html#add-record">Add your first record</a><a class="secondary" href="home.html">Open Home</a><a id="connect" class="secondary" href="sync.html">Set up device sync</a></section>
+<section id="ready" hidden><h2>Your ledger is ready</h2><p id="ready-text"></p><a class="primary" href="home.html#add-record">Add your first record</a><a class="secondary" href="home.html">Open Home</a><a id="connect" class="secondary" href="sync.html">Set up device sync</a></section>
 <p id="notice" role="status"></p></main>
-<script src="trial-config.js"></script><script src="device-feedback.js?v=4"></script><script src="theme.js?v=8"></script><script src="ledger-data.js?v=5"></script><script src="brand-intro.js?v=7"></script><script src="import-records.js"></script><script src="onboarding.js?v=5"></script></body></html>
+<script src="trial-config.js"></script><script src="device-feedback.js?v=4"></script><script src="theme.js?v=8"></script><script src="ledger-data.js?v=5"></script><script src="brand-intro.js?v=7"></script><script src="import-records.js"></script><script src="onboarding.js?v=6"></script></body></html>
