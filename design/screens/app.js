@@ -145,6 +145,7 @@ function menu() {
  surface.append(grid);}
 }
 const parentRoute = id => {
+ if(id===192)return 30;
  if([2,3,5,27,40,45,47,56,58,59,60,61].includes(id))return 1;
  if(id>=6&&id<=26)return id===10?7:id===26?25:5;
  if(id>=28&&id<=39)return id===28||id===39?27:3;
@@ -357,6 +358,8 @@ function illustration(c) {
 }
 function renderPage(c) {
  navigation(c);
+ if(c.id===192){investmentLoans.createForm();return;}
+ if(c.id===30)investmentLoans.overview();
  if(c.id>=127&&c.id<=152){
    const view=c.variant.split(' · ')[0];
    ledgerCharts.dashboard(surface,view,state.collections,{masked:displayPreferences.masked});
@@ -457,7 +460,7 @@ function renderRoute() {
  window.scrollTo(0,0);if(!byId('state-modal').open)surface.focus({preventScroll:true});
  if(current?.anchor)requestAnimationFrame(()=>{const target=current.anchor==='subcategories'?byId('subcategories'):surface.querySelector('form label:nth-last-of-type(3)');target?.scrollIntoView({block:'center'});});
 }
-window.addEventListener('storage',e=>{if((e.key===draftStore&&current?.charts)||e.key==='openwalley-hide-amounts'||e.key===null)renderRoute();});
+window.addEventListener('storage',e=>{if((current?.id===30 && e.key?.startsWith(investmentLoans.prefix))||(e.key===draftStore&&current?.charts)||e.key==='openwalley-hide-amounts'||e.key===null)renderRoute();});
 window.addEventListener('pageshow',e=>{if(e.persisted)renderRoute();});
 window.addEventListener('hashchange',renderRoute);renderRoute();
 

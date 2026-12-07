@@ -42,6 +42,7 @@ for(const [id,title,value] of [[28,'Edit label','Pizza Hut'],[39,'Add label','']
 const accountFields=(investment=false)=>[nameField(''),field('Account number'),currency(),choice('Account type',investment?['Stocks & ETF','Crypto']:['Cash','Checking','Savings','Credit card','Loan']),choice('Shade',['Graphite','Ink','Silver']),amount('Initial balance'),toggle('Exclude from statistics'),toggle('Minimum balance'),toggle('Maximum balance')];
 formPage(29,'Edit account',[nameField('Cash'),...accountFields().slice(1)],3,{collection:'accounts'});
 ['Create your investment accounts','Track your portfolio balance','Track dividends and fees','See your investment allocation'].forEach((t,i)=>story(30+i,'Investments',t,['Keep holdings in a dedicated account.','Review the value of your holdings.','Record income and trading costs.','Review the share held in each investment.'][i],i===3?34:31+i,action('Create investment account',34),'chart'));
+page(192,'New investment loan');
 for(let id=34;id<=38;id++) formPage(id,'New account',accountFields(id<=35),3,{collection:'accounts',variant:['Investment','Investment type','Manual input','Account limits','Exclude from statistics'][id-34],anchor:id>=37?'limit':''});
 const templateFields=[nameField('Reload'),amount(),cash(),field('Category','Phone, cell phone'),field('Payment type','Cash'),field('Labels'),field('Note'),field('Payee'),choice('Type',['Expense','Income','Transfer']),field('Place')];
 listPage(40,'Templates',[link('Reload',41)],{collection:'templates',actions:[action('New template',43)]});
