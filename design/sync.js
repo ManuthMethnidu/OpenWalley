@@ -18,6 +18,30 @@ switchLink.textContent = signup ? 'Already registered? Sign in' : 'Create an acc
 switchLink.href = 'sync.html?mode='+(signup?'login':'signup')+(setupFlow?'&setup=1':'');
 let signedIn=false;
 let busy=false;
+let observedRevision=0;
+let realtimeEnabled=false;
+let watchController;
+function stopWatching(){
+  watchController?.abort();
+  watchController=undefined;
+}
+async function startWatching(email){
+  if (!realtimeEnabled || watchController || !signedIn) return;
+  const controller=new AbortController();
+  watchController=controller;
+  const failed=()=>{
+    if(controller.signal.aborted)return;
+    stopWatching();
+    message.textContent='Live updates paused. Use Sync now to reconnect.';
+  };
+  try {
+    const {watchRevision}=await import('./screens/vendor/neon-watch.js');
+    await watchRevision(()=>api('watch',{email}),revision=>{
+      if(revision>observedRevision&&!busy)message.textContent='Another device updated your ledger. Select Sync now.';
+    },failed,controller.signal);
+  }catch{failed();}
+}
+window.addEventListener('pagehide',stopWatching);
 const choices=new Map();
 async function api(endpoint,body){
   const response=await fetch('/api/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,usage:usageChoice.checked}),cache:'no-store'});
@@ -27,6 +51,7 @@ async function api(endpoint,body){
 }
 function display(){
   document.getElementById('consent-row').hidden=!signup||signedIn;
+  if(!signedIn)stopWatching();
   auth.hidden=signedIn;session.hidden=!signedIn;switchLink.hidden=signedIn;document.getElementById('providers').hidden=signedIn;
   document.querySelector('#account').textContent=localStorage.getItem(accountKey)||'';
 }
@@ -70,7 +95,8 @@ async function sync(){
    }
   }
   if(conflicts.childElementCount){message.textContent='Both devices edited the same record.';return;}
-  if(merged.some(row=>!equal(row,remote.get(row.id))))await api('push',{email,revision:cloud.revision,records:merged});
+  observedRevision=cloud.revision;
+  if(merged.some(row=>!equal(row,remote.get(row.id)))) observedRevision=(await api('push',{email,revision:cloud.revision,records:merged})).revision;
   if(snapshot!==localStorage.getItem(draftStore))throw Error('Local records changed during sync. Sync again.');
   const originals=new Map(localRows.map(r=>[r.id,r]));
   localStorage.setItem(draftStore,JSON.stringify(merged.map(r=>({...r,metadata:originals.get(r.id)?.metadata||{}}))));
@@ -79,6 +105,7 @@ async function sync(){
     if (loadProfile()) localStorage.removeItem(profileKey+'-pending');
     location.replace(loadProfile() ? 'home.html' : 'index.html?setup=profile'); return;
   }
+  startWatching(email);
   choices.clear();message.textContent='Synced '+merged.length+' records. Open Home to view your ledger.';
  }catch(err){message.textContent=err.message;}
  finally{busy=false;display();}
@@ -116,7 +143,9 @@ async function setupGoogle() {
  try {
    const res = await fetch('/api/auth-options',{cache:'no-store'});
    if (!res.ok) throw Error();
-   const {googleClientId} = await res.json();
+   const {googleClientId,realtime} = await res.json();
+   realtimeEnabled=Boolean(realtime);
+   if(signedIn)startWatching(localStorage.getItem(accountKey));
    if (!googleClientId) { info.textContent='Google sign-in is awaiting configuration. Email is available.'; return; }
    const script = document.createElement('script');
    script.src='https://accounts.google.com/gsi/client';

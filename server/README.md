@@ -23,3 +23,11 @@ Google signup uses the same registration limit and sessions as email signup. Con
 ### Neon PostgreSQL
 
 For a fresh hosted trial, apply `server/neon.sql` once as the database owner. Create a dedicated login, grant it membership in `openwalley_runtime`, and configure its connection string through `OW_NEON_DATABASE_URL` on the server. Keep the existing vault key in persistent storage. Each request assumes the scoped role. Ledger reads and writes set a transaction-local identity from the authenticated session. The schema enforces ownership even when an application query omits its email filter. Existing SQLite data needs a separate migration before switching a populated deployment.
+
+## Managed Neon deployment
+
+The hosted PWA calls a Neon Function through same-origin `/api/` routes. Neon Auth manages email/password credentials and sessions. PostgreSQL stores encrypted ledgers under row-level security. Realtime delivers an account-scoped revision notice to the sync screen. Selecting **Sync now** applies the existing merge rules. The membership table enforces the 10,000-ledger ceiling. Local-only use needs none of these services.
+
+For a fresh project, link the branch, run `neon env pull`, apply `server/neon/ledger.sql` to its direct database connection, and generate a persistent 32-byte base64 `OW_VAULT_KEY` in the ignored env file. Back up that key securely before accepting users. Run `neon deploy --env .env.local`. The existing function slug is `hello`. Build with `npm run build`. Set `OW_SYNC_ORIGIN` to the function's HTTPS origin on your frontend host and allow your frontend origin in the Function and Realtime configuration.
+
+With the linked branch's env file present, `npm run dev:neon` serves the built app at http://localhost:8419. Run `node scripts/check-neon.mjs` to create, sync and delete one disposable ledger. Pass the deployed frontend origin as its argument to exercise the hosted rewrite.

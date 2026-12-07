@@ -7,17 +7,25 @@
     "sync:android": "npm run build:mobile && cap sync android",
     "build:ledger": "esbuild scripts/ledger-ui.js --bundle --format=iife --global-name=ledgerUI --minify --outfile=design/screens/vendor/ledger-ui.js",
     "dev": "python3 scripts/dev.py",
-    "sync:ios": "npm run build:mobile && cap sync ios"
+    "sync:ios": "npm run build:mobile && cap sync ios",
+    "build": "node --env-file-if-exists=.env.local scripts/build-vercel.mjs",
+    "dev:neon": "npm run build && python3 scripts/preview-neon.py"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
     "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.6.3",
     "@capacitor/ios": "8.6.3",
+    "@neon/config": "^1.14.17",
+    "@neon/env": "^2.1.20",
+    "@neon/functions": "^0.11.0",
+    "@neon/realtime": "^0.2.2",
     "@vercel/analytics": "^2.0.1",
     "d3-shape": "3.2.1",
     "minisearch": "7.2.0",
-    "number-flow": "0.6.2"
+    "number-flow": "0.6.2",
+    "pg": "^8.23.1",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3",
