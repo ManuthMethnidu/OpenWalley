@@ -1,10 +1,17 @@
-# OpenWalley
+<a href="https://openwalley.mteck.tech">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="design/brand/lockup-reverse.svg">
+    <img src="design/brand/lockup.svg" alt="OpenWalley" width="280">
+  </picture>
+</a>
 
-OpenWalley is a local-first personal finance app for the web and Android. Start with a cash balance or import existing records from CSV, then track income, expenses, and transfers in LKR. You can use the ledger offline without creating an account. Bank accounts are optional, and receipt photos stay on the device where you add them.
+# Local-first personal finance
 
-**[Download Android Preview 7](https://github.com/ManuthMethnidu/OpenWalley/releases/download/android-v0.2.0-preview.7/OpenWalley-0.2.0-preview.7.apk)** · [Release notes and SHA-256 checksum](https://github.com/ManuthMethnidu/OpenWalley/releases/tag/android-v0.2.0-preview.7)
+OpenWalley is a local-first personal finance app for the web, Android, and iOS. Start with a cash balance or import existing records from CSV, then track income, expenses, and transfers in LKR. You can use the ledger offline without creating an account. Bank accounts are optional, and receipt photos stay on the device where you add them.
 
-The signed APK bundles the web interface with Capacitor. This preview stores its ledger on your phone and has hosted sync disabled.
+**[Open the web app](https://openwalley.mteck.tech)** · **[Download Android Preview 7](https://github.com/ManuthMethnidu/OpenWalley/releases/download/android-v0.2.0-preview.7/OpenWalley-0.2.0-preview.7.apk)** · [Release notes and SHA-256 checksum](https://github.com/ManuthMethnidu/OpenWalley/releases/tag/android-v0.2.0-preview.7)
+
+**[Download the unsigned iOS preview](https://github.com/ManuthMethnidu/OpenWalley/releases/tag/ios-preview.1)**. Sign the IPA with your Apple development identity and a provisioning profile for your device before installing it. Both mobile previews bundle the interface with Capacitor and store the ledger on the device with hosted sync disabled.
 
 ## Run the web app locally
 
@@ -34,8 +41,18 @@ The web interface lives in `design/`. With Node.js 22 or newer, run `npm ci` to 
 
 For Vercel, import the **repository root** and select the **Other** framework preset. The checked-in configuration runs `node scripts/build-vercel.mjs`. Leave the output directory override unset. For an Android build, follow the [APK build instructions](android/BUILD.md).
 
+On macOS with Xcode 26 or later, run `npm run sync:ios` and `npx cap open ios`. Select your development team in Xcode to run on a connected iPhone. Maintainers can generate an unsigned device IPA from the [Build iOS preview workflow](https://github.com/ManuthMethnidu/OpenWalley/actions/workflows/ios-preview.yml).
+
 ## Optional hosted sync
 
 Self-hosters can connect the PWA to the Python trial service for manual device-to-device ledger sync. Hosted registration is first-come, first-served with a ceiling of 10,000 accounts. Local-only ledgers can still be created when registration is full. The service supports SQLite or Neon PostgreSQL. [Service setup and deployment](server/README.md) · [Security notes](SECURITY.md)
 
 For the visual components, typography, and motion guidelines, see the [design system](DESIGN_SYSTEM.md).
+
+## Feedback and security
+
+[Report a bug](https://github.com/ManuthMethnidu/OpenWalley/issues/new?template=bug.yml) · [Request a feature](https://github.com/ManuthMethnidu/OpenWalley/issues/new?template=feature.yml) · [Report a vulnerability privately](SECURITY.md)
+
+## License
+
+OpenWalley is licensed under the [GNU Affero General Public License, version 3](LICENSE) (`AGPL-3.0-only`). Bundled third-party components retain their respective licenses.

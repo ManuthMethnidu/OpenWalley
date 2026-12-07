@@ -1,0 +1,28 @@
+name: Bug report
+description: Report something that went wrong in OpenWalley.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Use sample amounts and accounts. For a security issue, [send a private report](https://github.com/ManuthMethnidu/OpenWalley/security/advisories/new).
+  - type: input
+    id: environment
+    attributes:
+      label: App and device
+      placeholder: e.g. Android Preview 7 on Android 15, or Safari on iOS 18
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Which screen did you start on, and what did you do?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual behavior
+      description: What did you expect to see, and what happened instead?
+    validations:
+      required: true
