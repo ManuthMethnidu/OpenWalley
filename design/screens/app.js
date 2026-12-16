@@ -114,14 +114,14 @@ function special(to,label) {
  if(to==='#signup'){
    if(window.openWalleyTrial && window.openWalleySyncAvailable!==false){location.href='sync.html';return;}
    const email=node('input');email.type='email';email.placeholder='you@example.com';email.autocomplete='off';const lab=node('label','Email');lab.append(email);
-   openSheet('Hosted account',node('p','Hosted registration is a preview. No information is sent.'),lab,anchor('Continue offline','home.html','primary-link'));return;
+   openSheet('Hosted account',node('p','Hosted registration is unavailable. No information is sent.'),lab,anchor('Continue offline','home.html','primary-link'));return;
  }
  if(to==='#rates'){go(70);return;}
  if(to==='#group'||to==='#subcategory'){
    if(to==='#subcategory'){openSheet(label,node('p','Category nature: '+(current.fields?.find(f=>f.name==='Category nature')?.value||'Want')),anchor('Add subcategory',current.title==='Miscellaneous'?26:10));return;}
    const input=node('input');input.placeholder='Group name';openSheet('Create local group',input,button('Create',()=>{if(!input.value.trim())return;(state.collections.groups||=[]).push({title:input.value.trim()});persist();sheet.close();renderRoute();},'primary'));return;
  }
- const info={'#terms':['Terms of service','Hosted services are not enabled in this prototype.'],'#rates':['Exchange rates','Rates shown here are sample values. Enter a rate manually for this preview.'],'#signup':['Hosted signup','This local prototype has no hosted registration service. Continue offline to use the ledger.'],'#privacy':['Privacy','This prototype stores local edits in this browser.'], '#base':['Base currency',currencyCode+' is the reference currency for this ledger.'],'#social':[label,'No project profile has been configured for this service.']};
+ const info={'#terms':['Terms of service','You can use your ledger locally or sign in for hosted sync.'],'#privacy':['Privacy','Your ledger is stored on this device. When you enable sync, records, currency and account names also sync to your hosted account.'], '#base':['Base currency',currencyCode+' is the reference currency for this ledger.'],'#social':[label,'No project profile has been configured for this service.']};
  const [title,copy]=info[to]||[label,''];openSheet(title,node('p',copy));
 }
 const menuGroups=[
