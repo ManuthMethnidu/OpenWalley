@@ -8,7 +8,7 @@ END $$;
 GRANT ow_ledger_runtime TO CURRENT_USER;
 CREATE TABLE IF NOT EXISTS ow_hosted.members (
   user_id uuid PRIMARY KEY REFERENCES neon_auth."user"(id) ON DELETE CASCADE,
-  slot integer UNIQUE NOT NULL CHECK (slot BETWEEN 1 AND 10000),
+  slot integer UNIQUE NOT NULL CHECK (slot BETWEEN 1 AND 5000),
   revision integer NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS ow_hosted.vaults (

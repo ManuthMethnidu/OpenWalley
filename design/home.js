@@ -43,15 +43,22 @@ function render() {
     if (record.category === 'Transfer') balances[record.destination]=(balances[record.destination]||0)-record.cents;
     else if (record.category !== "Opening" && record.cents < 0) spent[record.category] -= record.cents;
   }
+  function showBalance(host,cents){
+    const length=money(cents).length;
+    host.style.setProperty('--amount-length',length);
+    host.parentElement.classList.toggle('long-amount',length>8);
+    ledgerUI.balance(host,cents,hidden);
+  }
   const accounts=document.querySelector('.accounts');
   accounts.replaceChildren();
   for(const name of ledgerAccounts){
     const card=document.createElement('div'), amount=document.createElement('strong');
-    card.append(name,amount);accounts.append(card);ledgerUI.balance(amount,balances[name]||0,hidden);
+    card.append(name,amount);accounts.append(card);showBalance(amount,balances[name]||0);
   }
-  ledgerUI.balance(get('balance'),ledgerAccounts.reduce((sum,name)=>sum+(balances[name]||0),0),hidden);
+  showBalance(get('balance'),ledgerAccounts.reduce((sum,name)=>sum+(balances[name]||0),0));
   document.querySelectorAll('[data-currency]').forEach(el=>el.textContent=currencyCode);
-  get('add').disabled=!ledgerAccounts.length;
+  get('add').disabled=get('quick-add-toggle').disabled=!ledgerAccounts.length;
+  planning.home(get('upcoming'),records);
   if(!ledgerAccounts.length){const link=document.createElement('a');link.href='screens.html#3';link.textContent='Add an account';accounts.append(link);}
   const total = Object.values(spent).reduce((sum, cents) => sum + cents, 0);
   get('total').textContent = currencyCode+' ' + money(total);
@@ -74,7 +81,11 @@ function render() {
     (accountFilter === 'All accounts' || r.account === accountFilter || r.destination === accountFilter)
   ).sort((a,b) => query ? 0 : recordStamp(b).localeCompare(recordStamp(a))) : records.slice(0,3);
   let day = '';
-  if (!visible.length) get('list').textContent = 'No matching records.';
+  if (!visible.length) {
+    const empty = document.createElement('li');
+    empty.textContent = records.length ? 'No matching records.' : 'No records yet.';
+    get('list').append(empty);
+  }
   for (const record of visible) {
     const stamp = recordStamp(record).slice(0,10);
     if (expanded && stamp !== day) {
@@ -89,7 +100,7 @@ function render() {
     const meta = document.createElement('span');
     meta.className = 'meta';
     const route = record.destination ? record.account + ' → ' + record.destination : record.account;
-    const when = record.dateTime ? new Date(record.dateTime).toLocaleString('en-GB', {day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : record.day + ' Dec 2026';
+    const when = record.dateTime?.length===10 ? new Date(stamp+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : record.dateTime ? new Date(record.dateTime).toLocaleString('en-GB', {day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : record.day + ' Dec 2026';
     meta.textContent = [route, record.label, when].filter(Boolean).join(' · ');
     const amount = document.createElement('span');
     amount.className = 'value';
@@ -118,6 +129,12 @@ function setListView() {
   quickLinks.renderHome();
 };
 get('expand').onclick = () => { expanded = !expanded; setListView(); };
+window.addEventListener('hashchange',()=>{
+  if(location.hash==='#records' || !location.hash){
+    expanded=location.hash==='#records';
+    setListView();
+  }
+});
 get('query').oninput = render;
 const chips=document.querySelector('.chips');
 chips.replaceChildren(...['All accounts',...ledgerAccounts].map(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',String(n==='All accounts'));return b;}));
@@ -138,3 +155,11 @@ window.addEventListener('amountvisibilitychange',refreshPrivacy);
 window.addEventListener('pageshow', refreshPrivacy);
 window.addEventListener('storage', refreshPrivacy);
 setListView();
+
+function refreshPlans(){planning.home(get('upcoming'),records);}
+window.addEventListener('storage',event=>{
+  if(event.key==='openwalley-screen-prototype-v1')refreshPlans();
+});
+window.addEventListener('pageshow',refreshPlans);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPlans();});
+setInterval(()=>{if(!document.hidden)refreshPlans();},60000);

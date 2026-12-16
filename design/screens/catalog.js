@@ -18,6 +18,8 @@ const nature = v => choice('Category nature',['Need','Want','Must'],v);
 const nameField = value => field('Name',value);
 const menuLinks = [link('Home','home.html'),link('Records','home.html#records'),link('Accounts',3),link('Statistics',127),link('Budgets',114),link('Planned payments',118),link('Goals',85),link('Debts',96),link('Investments',30),link('Shopping lists',78),link('Warranties',76),link('Loyalty cards',72),link('Currency rates',70),link('Imports',68),link('Exports',67),link('Settings',1)];
 const settingsLinks = [link('User profile',2),link('Accounts',3),link('Categories',5),link('Labels',27),link('Templates',40),link('Filters',45),link('Automatic rules',47),link('Currencies',56),link('Notifications',58),link('Security',59),link('Advanced settings',60),link('Personal data & privacy',61)];
+settingsLinks.splice(1,0,link('Backup and recovery',193));
+page(193,'Backup and recovery');
 listPage(1,'Settings',settingsLinks);
 formPage(2,'User profile',deviceProfile ? [field('Name',deviceProfile.name),amount('Age',deviceProfile.age||'')] : [field('First name'),field('Last name'),field('Email')],1);
 listPage(3,'Accounts',[link('Cash',29)],{collection:'accounts',actions:[action('Add account',4)]});
@@ -44,7 +46,7 @@ formPage(29,'Edit account',[nameField('Cash'),...accountFields().slice(1)],3,{co
 ['Create your investment accounts','Track your portfolio balance','Track dividends and fees','See your investment allocation'].forEach((t,i)=>story(30+i,'Investments',t,['Keep holdings in a dedicated account.','Review the value of your holdings.','Record income and trading costs.','Review the share held in each investment.'][i],i===3?34:31+i,action('Create investment account',34),'chart'));
 page(192,'New investment loan');
 for(let id=34;id<=38;id++) formPage(id,'New account',accountFields(id<=35),3,{collection:'accounts',variant:['Investment','Investment type','Manual input','Account limits','Exclude from statistics'][id-34],anchor:id>=37?'limit':''});
-const templateFields=[nameField('Reload'),amount(),cash(),field('Category','Phone, cell phone'),field('Payment type','Cash'),field('Labels'),field('Note'),field('Payee'),choice('Type',['Expense','Income','Transfer']),field('Place')];
+const templateFields=[nameField('Reload'),amount(),cash(),choice('Category',['Groceries','Restaurants','Train fare','Bus fare','Housing','Shopping','Other'],'Other'),field('Payment type','Cash'),field('Labels'),field('Note'),field('Payee'),choice('Type',['Expense','Income','Transfer']),field('Place')];
 listPage(40,'Templates',[link('Reload',41)],{collection:'templates',actions:[action('New template',43)]});
 for(let id=41;id<=44;id++) formPage(id,id===43?'New template':'Edit template',id===43?[nameField(''),...templateFields.slice(1)]:templateFields,40,{collection:'templates',variant:['Name','Amount','New','Record type'][id-41]});
 for(const id of [45,46]) formPage(id,'Add filter',[nameField(''),choice('Type',['Both','Expense','Income']),field('Record confirmation','All'),field('Categories','All'),cash(),field('Labels'),currency(),field('Payment type','All'),field('Status','All'),toggle('Include transfers',true),toggle('Include debts',true),field('Text search')],1,{variant:id===46?'More filter options':'Criteria',anchor:id===46?'limit':''});
@@ -59,7 +61,7 @@ formPage(55,'Transfer rule',[nameField(''),field('Keywords'),choice('From accoun
 listPage(56,'Currencies',[link(currencyCode+' · Base currency','#base')],{actions:[action('Add currency',57)],collection:'currencies'});
 formPage(57,'New currency',[currency(),amount('Rate'),amount('Inverse rate'),field('Code'),field('Symbol')],56,{collection:'currencies'});
 formPage(58,'Notifications',['Balance updates','Reports','Budgets','Planned payments','Goals','Imports','Recurring records'].map(n=>toggle(n,true)),1);
-formPage(59,'Security',[toggle('PIN lock'),toggle('Fingerprint unlock')],1,{notice:'Preview preferences only. Device access controls require the production security implementation.'});
+page(59,'Security');
 formPage(60,'Advanced settings',[toggle('Number format',true),toggle('Allow rate updates')],1);
 formPage(61,'Personal data & privacy',[toggle('Email and messages')],1,{copy:'Receipt photos and local records stay on this device.',actions:[action('Privacy information','#privacy')]});
 for(const id of [62,63,64,126,184]) listPage(id,'Menu',menuLinks,{variant:({62:'Main navigation',63:'Tools',64:'Appearance',126:'Statistics expanded',184:'Light appearance'})[id],sections:[section('',menuLinks),section('More',[link('Tell a friend',65),link('Follow us',181),link('Onboarding',185)])],appearance:true});
@@ -100,14 +102,14 @@ const detailFields=[choice('Type',['Expense','Income','Transfer']),field('Catego
 for(const id of [107,108,109,110,111]) formPage(id,'Record detail',detailFields,153,{variant:['Amount','More details','Transaction','Actions','Status picker'][id-107],anchor:[108,110,111].includes(id)?'limit':'',actions:[action('Split record',112),action('Create automatic rule',51),action('Open working ledger','home.html#records')]});
 formPage(112,'Split record',[amount('Original amount','2000'),field('Category','Loan, interests'),amount('First part'),amount('Second part')],107);
 page(114,'Budgets',{hero:'Plan your spending',copy:'Set a category budget and follow it through the month.',icon:'budget',collectionView:'budgets',actions:[action('Create budget',115)]});
-const budgetFields=[nameField(''),choice('Period',['Monthly','Weekly','Yearly']),amount(),currency(),field('Categories','All'),cash(),field('Labels'),toggle('Trending over',true),toggle('Over budget',true)];
+const budgetFields=[nameField(''),choice('Period',['Monthly','Weekly','Yearly']),amount(),currency(),field('Categories','All'),choice('Account',['All accounts',...ledgerAccounts]),field('Labels'),toggle('Alert at 80%',true),toggle('Trending over',true),toggle('Over budget',true)];
 for(const id of [115,116])formPage(id,'New budget',budgetFields,114,{variant:id===115?'Budget amount':'Alerts',collection:'budgets',anchor:id===116?'limit':'',actions:[action('Choose categories',117)]});
 formPage(117,'Select categories',parents.map(n=>toggle(n,true)),115);
 page(118,'Planned payments',{hero:'Plan a payment',icon:'clock',collectionView:'payments',actions:[action('Add planned payment',119)]});
-const paymentFields=[choice('Type',['Expense','Income']),nameField(''),field('Category'),cash(),amount(),currency(),field('Payment type','Cash'),field('Payee'),choice('Frequency',['One-time','Recurrent']),date('Start date'),toggle('Notify me'),field('Note'),field('Labels')];
+const paymentFields=[choice('Type',['Expense','Income']),nameField(''),field('Category'),cash(),amount(),currency(),field('Payment type','Cash'),field('Payee'),choice('Frequency',['One-time','Recurrent']),choice('Repeat',['Daily','Weekly','Monthly'],'Monthly'),amount('Every','1'),date('Start date'),toggle('Notify me',true),field('Note'),field('Labels')];
 for(const id of [119,120,121])formPage(id,'Add planned payment',paymentFields,123,{variant:['Amount','Schedule','Frequency'][id-119],collection:'payments',anchor:id===119?'':'limit',actions:[action('Set recurrence',122)]});
-formPage(122,'Set recurrence',[choice('Repeat',['Daily','Weekly','Monthly']),amount('Every','1'),choice('On',['Same date','Last weekday']),choice('Duration',['Forever','Until date'])],120);
-listPage(123,'Planned payments',[link('Bar, cafe · '+currencyCode+' 322',120)],{collection:'payments',actions:[action('Filter',124),action('Sort',125),action('Add payment',119)]});
+formPage(122,'Set recurrence',[choice('Repeat',['Daily','Weekly','Monthly']),amount('Every','1'),toggle('Notify me',true)],120);
+listPage(123,'Planned payments',[],{collection:'payments',actions:[action('Filter',124),action('Sort',125),action('Add payment',119)]});
 formPage(124,'Filter planned payments',[choice('Type',['All','Expense','Income','Transfer']),field('Period'),field('Category')],123);
 formPage(125,'Sort planned payments',[choice('Sort by',['Due date · newest','Due date · oldest','Name · A to Z','Name · Z to A'])],123);
 const statsTabs=[link('Balance',127),link('Outlook',133),link('Cash flow',135),link('Spending',140),link('Credit',147),link('Reports',149),link('Assets',152)];
@@ -145,7 +147,7 @@ const onboarding=[
  ['Follow your plan','Review upcoming payments and record them as you go.','clock']
 ];
 onboarding.forEach(([hero,copy,icon],i)=>page(185+i,'Welcome',{hero,copy,icon,slide:i+1,actions:[action(i===5?'Continue':'Next',186+i),action('Start now',191)]}));
-page(191,'Get started',{hero:'Your ledger, on your device',copy:'Use OpenWalley locally without an account. Hosted sync is planned for the first 10,000 registrations.',icon:'wallet',actions:[action('Continue offline','home.html'),action('Hosted signup','#signup')]});
+page(191,'Get started',{hero:'Your ledger, on your device',copy:'Use OpenWalley locally without an account. Hosted sync is available to the first 5,000 accounts.',icon:'wallet',actions:[action('Continue offline','home.html'),action('Hosted signup','#signup')]});
 
 // Variants retain their entry context and the visible controls from the capture.
 Object.assign(screens.get(58),{fields:['Daily reminder','Accounts','Unconfirmed records','Budgets','Planned payments','Debts','Imports','New blog posts','Income','Currency rate updates'].map(n=>toggle(n,true))});
@@ -167,7 +169,7 @@ screens.get(83).variant='Completed items';
 screens.get(86).actions.push(action('View goals',85));
 screens.get(120).fields=paymentFields.map(f=>f.name==='Frequency'?choice('Frequency',['One-time','Recurrent'],'Recurrent'):f);
 screens.get(112).saveLabel='Save split';
-screens.get(117).fields=parents.flatMap((n,i)=>[toggle(n,true),...(i===0?taxonomy[n].items.map(sub=>toggle(sub,true)):[])]);
+screens.get(117).fields=['Food','Travel','Other'].map(n=>toggle(n,true));
 screens.get(128).fields=[choice('Period',['Previous week','23 Nov – today','Next week'],'23 Nov – today')];
 screens.get(129).saveTo=128;screens.get(130).saveTo=127;
 screens.get(173).actions=[action('Select period',177),action('Cancel',172)];
@@ -177,9 +179,10 @@ screens.get(169).actions.push(action('Account detail',171));
 screens.get(154).fields=[toggle('Show planned payments',true),field('Search records')];
 screens.get(67).fields[0]=choice('Account',['All',...ledgerAccounts]);
 screens.get(67).actions.splice(1,0,action('Excel spreadsheet','#xls'));
+screens.get(67).actions.push(action('Encrypted backup',193));
 screens.get(35).fields=[choice('Asset type',['Stocks & ETF','Crypto'])];screens.get(35).saveTo=34;
 screens.get(111).fields=[choice('Status',['Cleared','Reconciled','Uncleared'])];screens.get(111).saveTo=110;
-screens.get(121).fields=[choice('Frequency',['One-time','Recurrent'])];screens.get(121).saveTo=120;
+screens.get(121).collection=undefined;screens.get(121).fields=[choice('Frequency',['One-time','Recurrent'])];screens.get(121).saveTo=120;
 screens.get(129).saveLabel='Apply period';
 screens.get(52).actions=[action('Got it',51)];
 screens.get(3).sections[0].rows=[link('Cash',29)];

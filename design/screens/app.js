@@ -72,7 +72,7 @@ function ledger(mode,masked,query='') {
  const totals={...opening};
  for(const r of records){totals[r.account]=(totals[r.account]||0)+r.cents;if(r.destination)totals[r.destination]=(totals[r.destination]||0)-r.cents;}
  const metric=node('div','','metric');metric.append(node('small',mode==='cash'?'Cash balance':'Total balance'),node('strong',masked?maskAmount()+' '+currencyCode:number((mode==='cash'?totals.Cash:ledgerPreferences().accounts.reduce((s,n)=>s+(totals[n]||0),0))/100)+' '+currencyCode));el.append(metric);
- if(mode!=='cash')for(const name of ledgerPreferences().accounts)el.append(row(name+' · '+(masked?maskAmount():number(totals[name]/100)),name==='Cash'?171:3));
+ if(mode!=='cash')for(const name of ledgerPreferences().accounts)el.append(row(name+' · '+(masked?maskAmount():number((totals[name]||0)/100)),name==='Cash'?171:3));
  return el;
 }
 function special(to,label) {
@@ -147,6 +147,7 @@ function menu() {
 }
 const parentRoute = id => {
  if(id===192)return 30;
+ if(id===193)return 1;
  if([2,3,5,27,40,45,47,56,58,59,60,61].includes(id))return 1;
  if(id>=6&&id<=26)return id===10?7:id===26?25:5;
  if(id>=28&&id<=39)return id===28||id===39?27:3;
@@ -177,6 +178,25 @@ function renderField(spec,model,update) {
  lab.append(input);return lab;
 }
 function saveModel(c,model){
+ if(c.id===122 || (c.collection==='payments' && model.Frequency==='Recurrent')){
+   if(!Number.isInteger(+model.Every)||+model.Every<1||+model.Every>999){
+     byId('feedback').textContent='Choose a repeat interval from 1 to 999.';return;
+   }
+ }
+ if(c.collection==='payments'&&!model['Start date']){byId('feedback').textContent='Choose a start date.';return;}
+ if(c.collection==='budgets' && model.Currency!==currencyCode){
+   byId('feedback').textContent='Use '+currencyCode+' to compare spending in this ledger.';return;
+ }
+ if(['payments','debts','budgets','goals'].includes(c.collection)){
+   const key=c.collection==='goals'?'Target amount':'Amount';
+   const value=Number(model[key]);
+   if(!Number.isFinite(value)||value<=0||value>=1e9||Math.abs(value-Math.round(value*100)/100)>1e-8){
+     const input=surface.querySelector('input[name="'+key+'"]');
+     if(input){markInvalid(input);input.focus();}
+     byId('feedback').textContent='Enter a positive amount below one billion with up to two decimal places.';
+     return;
+   }
+ }
  if(c.id===2 && deviceProfile){
    const name=String(model.Name||'').trim(), age=String(model.Age||'');
    if(name.length>32){byId('feedback').textContent='Use up to 32 characters for your name.';return;}
@@ -213,7 +233,7 @@ function saveModel(c,model){
  if(c.id===90&&Number(model['Saved amount'])<=0){byId('feedback').textContent='Enter a positive saved amount.';return;}
  if(c.id===90){state.goalSaved=(Number(state.goalSaved)||0)+Number(model['Saved amount']||0);}
  if(c.id===117){const target=state.budgetOrigin||115;const d=drafts.get(target)||{};d.Categories=Object.keys(model).filter(k=>model[k]).join(', ')||'None';drafts.set(target,d);c={...c,saveTo:target};}
- if(c.id===122){const d=drafts.get(120)||{};d.Frequency='Recurrent';d.Recurrence=model.Repeat;drafts.set(120,d);}
+ if(c.id===122)drafts.set(120,{...drafts.get(120),...model,Frequency:'Recurrent'});
  if(c.id===91||c.id===92) drafts.set(93,{Name:model.Name});
  if(c.id===105||c.id===106)state.debtAction=c.title;
  if(c.id===115||c.id===116)state.forms[c.id===115?116:115]={...model};
@@ -227,7 +247,15 @@ function saveModel(c,model){
 function showForm(c) {
  const model={...state.forms[c.id],...drafts.get(c.id)};drafts.set(c.id,model);
  const form=node('form');
+ function cadence(){
+   if(c.collection!=='payments')return;
+   for(const field of ['Repeat','Every']){
+     const input=form.querySelector('[name="'+field+'"]');
+     input.closest(field==='Repeat'?'fieldset':'label').hidden=model.Frequency!=='Recurrent';
+   }
+ }
  function update(key,value){model[key]=value;
+  if(key==='Frequency')cadence();
   if([115,116,119,120,164,165].includes(c.id)){
    const sibling=({115:116,116:115,119:120,120:119,164:165,165:164})[c.id];
    drafts.set(sibling,{...model});
@@ -236,6 +264,9 @@ function showForm(c) {
   if(c.id===74||c.id===75)barcode(c,model['Card number']);
  }
  for(const f of c.fields)form.append(renderField(f,model,update));
+ cadence();
+ if(c.collection==='payments')form.append(node('small','Notify me shows reminders on Home up to seven days ahead. Save to export a calendar reminder.'));
+ if(c.collection==='budgets')form.append(node('small','Alerts appear on Home. Trending over projects your daily average through the end of the period. Weeks start on Monday.'));
  if(c.id===90){const pad=node('div','','pills');for(const n of ['7','8','9','4','5','6','1','2','3','0','.','⌫'])pad.append(button(n,()=>{const field=form.elements['Saved amount'];let v=String(field.value);v=n==='⌫'?v.slice(0,-1):v+n;field.value=v;update('Saved amount',v);},'pill'));form.append(pad);}
  if(c.saveTo){const save=node('button',c.saveLabel||'Save','primary');save.type='submit';form.append(save);}
  form.onsubmit=e=>{e.preventDefault();if(c.saveTo)saveModel(c,model);};surface.append(form);
@@ -299,30 +330,81 @@ function visuals(c) {
  if(c.visual==='barcode'||c.visual==='qr'){el.dataset.code='';}
  surface.append(el);if(el.hasAttribute('data-code'))barcode(c,drafts.get(c.id)?.['Card number']??state.forms[c.id]?.['Card number']??c.fields.find(f=>f.name==='Card number').value);
 }
+function importLedger(){
+ const label=node('label','Choose CSV or JSON'),file=node('input'),preview=node('div');
+ file.type='file';file.accept='.csv,.json';label.append(file);surface.append(label,preview);
+ preview.setAttribute('aria-live','polite');
+ file.onchange=async()=>{
+  preview.replaceChildren();
+  const chosen=file.files[0];
+  if(!chosen)return;
+  try{
+   if(chosen.size>2*1024*1024)throw Error('Choose a file smaller than 2 MB.');
+   const text=await chosen.text();
+   if(file.files[0]!==chosen)return;
+   const rows=importRecords(text,chosen.name.toLowerCase().endsWith('.json'));
+   const snapshot=localStorage.getItem(draftStore),prefs=localStorage.getItem(preferenceKey);
+   const before=ledgerPreferences();
+   if(before.currency!==currencyCode)throw Error('Currency changed. Reload this page before importing.');
+   const accounts=importAccounts(rows,before.accounts);
+   const missing=rows.some(r=>!r.dateTime);
+   const date=node('input');date.type='date';date.value=localDate();
+   preview.append(node('h2',rows.length+' records · '+currencyCode),
+    node('p','These records will be added to your ledger. Importing the same file twice creates duplicates.'));
+   if(missing){const field=node('label','Date for undated records');field.append(date);preview.append(field);}
+   for(const r of rows.slice(0,5))preview.append(node('p',r.title+' · '+r.account+' · '+displayAmount(r.cents/100)));
+   const status=node('p');
+   const add=button('Add records',()=>{
+    if(missing&&!date.value){date.focus();return;}
+    if(snapshot!==localStorage.getItem(draftStore)||prefs!==localStorage.getItem(preferenceKey)){
+     status.textContent='Ledger changed. Choose the file again.';return;
+    }
+    const next=rows.map(r=>({...r,dateTime:r.dateTime||date.value}));
+    try{
+     localStorage.setItem(draftStore,JSON.stringify([...next,...readLedger()]));
+     try{savePreferences({...before,accounts});}
+     catch(error){
+      if(snapshot===null)localStorage.removeItem(draftStore);else localStorage.setItem(draftStore,snapshot);
+      throw error;
+     }
+    }catch{status.textContent='Import failed. Check available browser storage.';return;}
+    location.href='home.html#records';
+   },'primary');
+   preview.append(add,status);
+  }catch(error){preview.textContent=error.message;}
+ };
+}
 function upload(c) {
- const label=node('label',c.file==='receipt'?'Add local receipt':'Select an import file','upload');
- const file=node('input');file.type='file';file.accept=c.file==='receipt'?'image/*':'.csv,.ofx,.xlsx';
- const note=node('p',c.file==='receipt'?'Preview on this device.':'Preview the selected file here.','subtle');let imageURL='';
+ if(c.id===68){importLedger();return;}
+ const label=node('label','Add local receipt','upload');
+ const file=node('input');file.type='file';file.accept='image/*';
+ const note=node('p','Preview on this device.','subtle');let imageURL='';
  function displayReceipt(blob){
   const img=node('img');if(imageURL)URL.revokeObjectURL(imageURL);
   imageURL=URL.createObjectURL(blob);img.src=imageURL;img.alt='Local receipt';img.style.maxWidth='100%';note.append(img);
  }
  const receiptKey=(drafts.get(c.id)||state.forms[c.id]||{}).receiptKey;
- if(c.file==='receipt'&&receiptKey)receiptStore('readonly',s=>s.get(receiptKey)).then(blob=>{if(blob&&note.isConnected)displayReceipt(blob);}).catch(()=>{});
+ if(receiptKey)receiptStore('readonly',s=>s.get(receiptKey)).then(blob=>{if(blob&&note.isConnected)displayReceipt(blob);}).catch(()=>{});
  file.onchange=async()=>{if(imageURL)URL.revokeObjectURL(imageURL);const chosen=file.files[0];if(!chosen)return;note.replaceChildren(node('span',chosen.name+' · '+number(Math.ceil(chosen.size/1024))+' KB'));
- if(c.file==='receipt'){
    if(!chosen.type.startsWith('image/')||chosen.size>5*1024*1024){note.textContent='Choose an image smaller than 5 MB.';return;}
    displayReceipt(chosen);
    const key=receiptKey||'receipt-'+Date.now()+'-'+Math.random().toString(36).slice(2);
    try{await receiptStore('readwrite',s=>s.put(chosen,key));const model=drafts.get(c.id)||{};model.receiptKey=key;drafts.set(c.id,model);note.append(node('p','Stored on this device. Save to keep the attachment in this draft.'));}
    catch{note.append(node('p','Preview only. Device storage is unavailable.'));}
- }
- else if(chosen.name.toLowerCase().endsWith('.csv')){const pre=node('pre',(await chosen.slice(0,4000).text()).split(/\r?\n/).slice(0,5).join('\n'));pre.style.overflowX='auto';note.append(pre);}};
+ };
  label.append(file,note);surface.append(label);
 }
 function pageAction(c,a) {
  const el=anchor(a.text,a.to);
- if(a.to===117)el.addEventListener('click',()=>{state.budgetOrigin=c.id;});
+ if(a.to===117)el.addEventListener('click',()=>{
+   state.budgetOrigin=c.id;
+   const selected=(drafts.get(c.id)?.Categories||'All').split(', ');
+   drafts.set(117,Object.fromEntries(screens.get(117).fields.map(({name})=>[name,selected.includes('All')||selected.includes(name)])));
+ });
+ if(a.to===122)el.addEventListener('click',()=>{
+   const d=drafts.get(c.id);drafts.set(120,{...d});
+   drafts.set(122,{Repeat:d.Repeat,Every:d.Every,'Notify me':d['Notify me']});
+ });
  if(a.to===10||a.to===26)el.addEventListener('click',()=>{state.categoryOrigin=c.id;});
  if([88,89].includes(c.id)&&a===c.actions[0]) el.addEventListener('click',()=>{state.goalStatus=c.id===88?'Paused':'Reached';persist();});
  if(c.id===82&&a.text==='Rename list')el.addEventListener('click',()=>drafts.set(79,{Name:lastList}));
@@ -357,8 +439,37 @@ function illustration(c) {
  }
  surface.append(el);
 }
+function shareStats(text){
+ return button('Share statistics',()=>{
+  const preview=node('textarea');
+  preview.value=text;preview.readOnly=true;preview.rows=text.split('\n').length+1;
+  preview.setAttribute('aria-label','Summary to share');
+  const status=node('p');status.setAttribute('role','status');
+  const actions=node('div','','pills');
+  function select(){preview.focus();preview.select();status.textContent='Select Copy on your device.';}
+  if(navigator.share)actions.append(button('Share',async()=>{
+   try{await navigator.share({text});}
+   catch(error){if(error.name!=='AbortError')select();}
+  },'primary'));
+  actions.append(button('Copy summary',async()=>{
+   try{await navigator.clipboard.writeText(text);status.textContent='Copied.';}
+   catch{select();}
+  },'secondary'));
+  const image=node('div');
+  actions.append(button('Create image',()=>statImage(text,image,status),'secondary'));
+  openSheet('Share statistics',preview,actions,image,status);
+  sheet.addEventListener('close',()=>{if(body.contains(preview))body.replaceChildren();},{once:true});
+ },'primary');
+}
 function renderPage(c) {
  navigation(c);
+ if(c.id===193){backupScreen(surface);return;}
+ if([114,118,123,167].includes(c.id)){
+   const panel=node('section');
+   planning.render(panel,readLedger(),state,c.id===114?'budgets':c.id===167?'notifications':'payments');
+   surface.append(panel);
+ }
+ if(c.id===59){privacyLock.settings(surface);return;}
  if(c.id===3||c.id===169){accountManager();return;}
  if(c.id===29){accountManager();return;}
  if(c.id===70||c.id===71){showRates();return;}
@@ -366,7 +477,7 @@ function renderPage(c) {
  if(c.id===30)investmentLoans.overview();
  if(c.id>=127&&c.id<=152){
    const view=c.variant.split(' · ')[0];
-   ledgerCharts.dashboard(surface,view,state.collections,{masked:displayPreferences.masked});
+   ledgerCharts.dashboard(surface,view,state.collections,{masked:displayPreferences.masked,share:shareStats});
    if(view==='Credit')surface.append(anchor('Manage debts',96,'pill'));
    if(view==='Outlook')surface.append(anchor('Manage planned payments',118,'pill'));
    return;
@@ -464,7 +575,7 @@ function renderRoute() {
  window.scrollTo(0,0);if(!byId('state-modal').open)surface.focus({preventScroll:true});
  if(current?.anchor)requestAnimationFrame(()=>{const target=current.anchor==='subcategories'?byId('subcategories'):surface.querySelector('form label:nth-last-of-type(3)');target?.scrollIntoView({block:'center'});});
 }
-window.addEventListener('storage',e=>{if((current?.id===30 && e.key?.startsWith(investmentLoans.prefix))||(e.key===draftStore&&current?.charts)||e.key==='openwalley-hide-amounts'||e.key===null)renderRoute();});
+window.addEventListener('storage',e=>{if((current?.id===59 && e.key==='ow-screen-lock-v1')||(current?.id===30 && e.key?.startsWith(investmentLoans.prefix))||(e.key===draftStore&&current?.charts)||e.key==='openwalley-hide-amounts'||e.key===null)renderRoute();});
 window.addEventListener('pageshow',e=>{if(e.persisted)renderRoute();});
 window.addEventListener('hashchange',renderRoute);renderRoute();
 
@@ -478,12 +589,12 @@ function dismissMenu() {
   else location.replace('home.html');
 }
 document.addEventListener('click', event=>{
-  if(current || event.target.closest('.menu-grid a,.amount-lock'))return;
+  if(current || event.target.closest('#privacy-gate') || event.target.closest('.menu-grid a,.amount-lock'))return;
   event.preventDefault();
   dismissMenu();
 });
 document.addEventListener('keydown',event=>{
-  if(!current && event.key==='Escape'){event.preventDefault();dismissMenu();}
+  if(!current && !event.target.closest('#privacy-gate') && event.key==='Escape'){event.preventDefault();dismissMenu();}
 });
 window.addEventListener('amountvisibilitychange',()=>{
   if(!current)return;

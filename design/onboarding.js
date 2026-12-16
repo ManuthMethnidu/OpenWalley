@@ -101,7 +101,7 @@ document.getElementById('start-setup').onclick = startSetup;
 document.getElementById('local').onclick = beginProfile;
 if (window.openWalleySyncAvailable === false) {
   document.querySelector('#welcome p').textContent = 'Set up your ledger on this device.';
-  for (const link of document.querySelectorAll('#welcome a')) link.hidden = true;
+  for (const link of document.querySelectorAll('#welcome a:not([href="screens.html#193"])')) link.hidden = true;
 }
 document.getElementById('connect').hidden = !window.openWalleyTrial || window.openWalleySyncAvailable === false;
 for (const button of document.querySelectorAll('[data-back]')) button.onclick = () => {
@@ -136,7 +136,7 @@ fileInput.onchange = async () => {
   if (!file) return;
   try {
     if (file.size > 2 * 1024 * 1024) throw Error('Choose a file smaller than 2 MB.');
-    const rows = importRecords(await file.text(), file.name.toLowerCase().endsWith('.json'));
+    const rows = importRecords(await file.text(), file.name.toLowerCase().endsWith('.json'),profileForm.elements.currency.value);
     if (version !== readVersion) return;
     imported = rows;
     dateLabel.hidden = !rows.some(r=>!r.dateTime);
@@ -167,7 +167,7 @@ function complete(entries, bank) {
       }
       throw err;
     }
-    if(!localStorage.getItem(preferenceKey))savePreferences({currency:profileForm.elements.currency.value,accounts:profile.bank?['Cash','Bank']:['Cash']});
+    if(!localStorage.getItem(preferenceKey))savePreferences({currency:profileForm.elements.currency.value,accounts:importAccounts(rows,profile.bank?['Cash','Bank']:['Cash'])});
     localStorage.setItem(doneKey,'1');
     localStorage.removeItem(profileKey+'-pending');
     document.getElementById('ready-text').textContent = profile.name+', your ledger is ready on this device.';

@@ -9,11 +9,14 @@ class Preview(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(root), **kwargs)
 
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
     def do_GET(self):
         if self.path.split("?")[0] == "/trial-config.js":
             self.send_response(200)
             self.send_header("Content-Type", "text/javascript")
-            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(b"window.openWalleyTrial=true;window.openWalleySyncAvailable=false;")
         else:

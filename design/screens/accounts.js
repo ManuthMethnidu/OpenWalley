@@ -18,11 +18,12 @@ function accountEditor(name){
   form.onsubmit=e=>{
     e.preventDefault();
     const prefs=ledgerPreferences(),n=input.value.trim(),cents=Math.round(Number(amount.value)*100);
-    if(!n||n in Object.prototype||(!name&&prefs.accounts.includes(n))){error.textContent='Enter a unique account name.';return;}
+    if(!n||n==='All accounts'||n in Object.prototype||(!name&&prefs.accounts.includes(n))){error.textContent='Enter a unique account name.';return;}
+    if(!prefs.accounts.includes(n)&&prefs.accounts.length>=100){error.textContent='This ledger supports 100 accounts.';return;}
     const fresh=readLedger(),before=fresh.filter(r=>r.account===n&&r.category==='Opening');
     if(name && before.reduce((s,r)=>s+r.cents,0)!==oldTotal){error.textContent='The opening balance changed. Reopen the account to edit it.';return;}
     const next=fresh.filter(r=>r.account!==n||r.category!=='Opening');
-    if(cents)next.push({id:before[0]?.id||'opening-'+encodeURIComponent(n),category:'Opening',account:n,title:'Opening balance',dateTime:before[0]?.dateTime||new Date().toISOString().slice(0,16),cents});
+    if(cents)next.push({id:before[0]?.id||'opening-'+encodeURIComponent(n),category:'Opening',account:n,title:'Opening balance',dateTime:before[0]?.dateTime||localDate()+'T'+new Date().toTimeString().slice(0,5),cents});
     localStorage.setItem(draftStore,JSON.stringify(next));
     savePreferences({...prefs,accounts:[...new Set([...prefs.accounts,n])]});
     sheet.close();go(3);
@@ -40,17 +41,23 @@ async function showRates(){
   const select=node('select'),label=node('label','Base currency'),result=node('div');
   currencyOptions(select,currencyCode);label.append(select);surface.append(label,result);
   result.textContent='Loading exchange rates…';
-  let snapshot;
-  try {
-    snapshot=await hostedApi('rates');
-    localStorage.setItem('ow-exchange-rates',JSON.stringify(snapshot));
-  }catch{
-    try{snapshot=JSON.parse(localStorage.getItem('ow-exchange-rates'));}catch{}
+  const key='ow-exchange-rates';
+  let snapshot,offline=false;
+  try{snapshot=JSON.parse(localStorage.getItem(key));}catch{}
+  const age=Date.now()-snapshot?.savedAt;
+  if(!snapshot?.rates || !(age>=0 && age<(snapshot.stale?60000:600000))){
+    try{
+      if(window.openWalleySyncAvailable===false)throw Error('Offline ledger');
+      const fresh=await hostedApi('rates');
+      if(!fresh?.rates?.USD || !fresh.date)throw Error('Missing rates');
+      snapshot={...fresh,savedAt:Date.now()};
+      try{localStorage.setItem(key,JSON.stringify(snapshot));}catch{}
+    }catch{offline=true;}
   }
   function display(){
     result.replaceChildren();
-    if(!snapshot?.rates?.[select.value]){result.textContent='No reference rate available for this currency.';return;}
-    result.append(node('p','Reference rates · '+snapshot.date+' · 1 '+select.value));
+    if(!snapshot?.rates?.[select.value]){result.textContent=snapshot?'No reference rate available for this currency.':'No cached rates. Connect to a hosted ledger to refresh rates.';return;}
+    result.append(node('p',(offline||snapshot.stale?'Last known rates · ':'Reference rates · ')+snapshot.date+' · 1 '+select.value));
     for(const [code,value] of Object.entries(snapshot.rates).sort()){
       if(code===select.value)continue;
       const line=node('div','','datum');line.append(node('span',code),node('strong',(value/snapshot.rates[select.value]).toLocaleString('en',{maximumSignificantDigits:6})));result.append(line);

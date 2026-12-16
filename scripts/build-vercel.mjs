@@ -1,4 +1,5 @@
 // Vercel Build Output API v3: only the browser application is published.
+import {versionWeb} from './version-web.mjs';
 import {cp,mkdir,writeFile} from 'node:fs/promises';
 const out='.vercel/output';
 await mkdir(out,{recursive:true});
@@ -19,6 +20,9 @@ if(backend){
   if(url.protocol!=='https:'||url.origin!==backend)throw Error('OW_SYNC_ORIGIN must be a bare HTTPS origin.');
   routes.push({src:'/api/(.*)',dest:backend+'/api/$1',headers:{'cache-control':'no-store'}});
 }
+// Returning users must revalidate the document and update script, even without a worker.
+routes.push({src:'/(.*[.](html|js|css|webmanifest))?',headers:{'cache-control':'no-cache, must-revalidate'},continue:true});
 routes.push({handle:'filesystem'});
 await writeFile(out+'/config.json',JSON.stringify({version:3,routes}));
 await writeFile(out+'/static/trial-config.js','window.openWalleyTrial=true;window.openWalleySyncAvailable='+Boolean(backend)+';\n');
+await versionWeb(out+'/static');
