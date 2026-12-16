@@ -9,9 +9,9 @@
 
 OpenWalley is a local-first personal finance app for the web, Android, and iOS. Start with a cash balance or import existing records from CSV, then track income, expenses, and transfers in your chosen ledger currency. You can use the ledger offline without creating an account. Bank accounts are optional, and receipt photos stay on the device where you add them.
 
-**[Open the web app](https://openwalley.mteck.tech)** · **[Download Android Preview 9](https://github.com/ManuthMethnidu/OpenWalley/releases/download/android-v0.2.0-preview.9/OpenWalley-0.2.0-preview.9.apk)** · [Release notes and SHA-256 checksum](https://github.com/ManuthMethnidu/OpenWalley/releases/tag/android-v0.2.0-preview.9)
+**[Open the web app](https://openwalley.mteck.tech)** · **[Download Android Preview 9](https://github.com/ManuthMethnidu/OpenWalley/releases/download/android-v0.2.0-preview.9/v1.apk)** · [Release notes and SHA-256 checksum](https://github.com/ManuthMethnidu/OpenWalley/releases/tag/android-v0.2.0-preview.9)
 
-**[Download the unsigned iOS preview](https://github.com/ManuthMethnidu/OpenWalley/releases/tag/ios-preview.3)**. Sign the IPA with your Apple development identity and a provisioning profile for your device before installing it. Both mobile previews bundle the interface with Capacitor and store the ledger on the device with optional Neon account sync.
+**[Download the unsigned iOS preview](https://github.com/ManuthMethnidu/OpenWalley/releases/download/ios-preview.3/v1.ipa)**. Sign the IPA with your Apple development identity and a provisioning profile for your device before installing it. Both mobile previews bundle the interface with Capacitor and store the ledger on the device with optional Neon account sync.
 
 ## Run the web app locally
 
