@@ -1,3 +1,5 @@
+// The component examples use a fixed sample currency and no personal ledger data.
+const currencyCode='LKR';
 const grid = document.querySelector('.icon-specimens');
 const picker = document.getElementById('picker');
 const opener = document.getElementById('choose-category');

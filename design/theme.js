@@ -1,3 +1,9 @@
+if (location.protocol === 'https:' && !window.Capacitor && location.hostname !== 'localhost') {
+  window.va ||= function () { (window.vaq ||= []).push(arguments); };
+  const insights = document.createElement('script');
+  insights.src = '/_vercel/insights/script.js';
+  document.head.append(insights);
+}
 // These display preferences belong to this browser, including when a page is restored by Back.
 const displayPreferences = (() => {
   const deviceTheme = matchMedia('(prefers-color-scheme: dark)');
@@ -21,6 +27,7 @@ const displayPreferences = (() => {
       lock.setAttribute('aria-pressed',String(masked));
       lock.querySelector('.shackle').setAttribute('d',masked?'M8 11V7a4 4 0 0 1 8 0v4':'M8 11V7a4 4 0 0 1 8 0');
       lock.title=masked?'Show amounts':'Hide amounts';
+      lock.setAttribute('aria-label',lock.title);
     }
     for (const input of document.querySelectorAll('input[data-display]')) {
       input.checked = input.dataset.display === 'theme' ? (theme ? theme === 'dark' : deviceTheme.matches) : masked;
@@ -63,7 +70,39 @@ const displayPreferences = (() => {
 })();
 
 if (!window.Capacitor?.isNativePlatform?.() && window.isSecureContext && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  const workers=navigator.serviceWorker;
+  const release=document.querySelector('meta[name="ow-release"]')?.content;
+  // Only reload an idle Home page automatically. Keep drafts and open dialogs intact.
+  if(release && window===top){
+    const checkVersion=()=>workers.controller?.postMessage('ow-release');
+    workers.addEventListener('controllerchange',checkVersion);
+    workers.addEventListener('message',event=>{
+      const next=event.data?.release;
+      if(!next || next===release || event.source!==workers.controller || document.getElementById('ow-update'))return;
+      const idle=()=>location.pathname.endsWith('/home.html') && !location.hash && !document.body.classList.contains('records-view') &&
+        !document.hidden && !document.documentElement.hasAttribute('data-locked') &&
+        !document.querySelector('dialog[open], input:focus, textarea:focus, #quick-add-toggle[aria-expanded=true]');
+      if(navigator.onLine && idle()){location.reload();return;}
+      const update=document.createElement('button');
+      update.id='ow-update';update.type='button';update.textContent='Update ready · Reload after saving';
+      update.onclick=()=>location.reload();
+      document.body.prepend(update);
+    });
+  }
+  window.addEventListener('load',async()=>{
+    try{
+      const registration=await workers.register('sw.js',{updateViaCache:'none'});
+      let lastCheck=Date.now();
+      function refresh(){
+        if(document.hidden || !navigator.onLine || Date.now()-lastCheck<60000)return;
+        lastCheck=Date.now();
+        registration.update().catch(()=>{});
+      }
+      document.addEventListener('visibilitychange',refresh);
+      window.addEventListener('online',refresh);
+      setInterval(refresh,15*60*1000);
+    }catch{ /* The ledger also runs without offline caching. */ }
+  });
 }
 
 function maskAmount() {

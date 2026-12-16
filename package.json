@@ -9,7 +9,9 @@
     "dev": "python3 scripts/dev.py",
     "sync:ios": "npm run build:mobile && cap sync ios",
     "build": "node --env-file-if-exists=.env.local scripts/build-vercel.mjs",
-    "dev:neon": "npm run build && python3 scripts/preview-neon.py"
+    "dev:neon": "npm run build && python3 scripts/preview-neon.py",
+    "test:web": "node scripts/check-web.mjs",
+    "test:updates": "node scripts/check-updates.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
@@ -29,7 +31,8 @@
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "playwright": "^1.66.0"
   },
   "overrides": {
     "@capacitor/cli": {

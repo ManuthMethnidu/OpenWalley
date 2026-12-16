@@ -1,6 +1,7 @@
-const cacheName = 'openwalley-shell-v13';
+const cacheName = 'openwalley-shell-v17';
 const files = [
-  'consent.js','cookies.html','screens/vendor/ledger-ui.js','index.html','home.html','screens.html','sync.html','quick-settings.html','feedback-settings.html',
+  'system.html','system.css','system.js','record-patterns.html','quick-add.js','planning.js','screens/backup.js','screens/stat-image.js',
+  'privacy-lock.js','consent.js','cookies.html','screens/vendor/ledger-ui.js','index.html','home.html','screens.html','sync.html','quick-settings.html','feedback-settings.html',
   'home.css','onboarding.css','tokens.css','screens/screens.css','manifest.webmanifest',
   'brand/icon-192.png','brand/icon-512.png','brand/mark.svg','brand/app-icon.svg',
   'fonts/bricolage.ttf','fonts/dm-sans.ttf','trial-config.js','brand-intro.js','onboarding.js','import-records.js',
@@ -10,7 +11,11 @@ const files = [
 ];
 const assets = new Set(files.map(path => new URL(path,self.registration.scope).href));
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll([...assets].map(url=>new Request(url,{cache:"reload"})))));
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName);
+    await cache.addAll([...assets].map(url=>new Request(url,{cache:'reload'})));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
@@ -18,9 +23,14 @@ self.addEventListener('activate', event => {
     await self.clients.claim();
   })());
 });
+self.addEventListener('message', event=>{
+  if(event.data==='ow-release')event.source?.postMessage({release:cacheName.slice('openwalley-shell-'.length)});
+});
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   url.search = '';
+  url.hash = '';
+  if(url.href===self.registration.scope)url.pathname+='index.html';
   if (event.request.method !== 'GET' || !assets.has(url.href)) return;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
@@ -30,8 +40,9 @@ self.addEventListener('fetch', event => {
       if (cached) return cached;
     }
     try {
-      const response = await fetch(event.request);
-      if (response.ok && !response.redirected) await cache.put(url.href,response.clone());
+      // Never mix a partially deployed release into the last complete offline shell.
+      const response = await fetch(event.request,{cache:'no-cache'});
+      if(response.status>=500)return await cache.match(url.href)||response;
       return response;
     } catch {
       return await cache.match(url.href) || Response.error();

@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { attachDatabasePool } from "@neon/functions";
 import { createRealtime, rawSql } from "@neon/realtime/server";
 
+const accountLimit = 5000;
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 attachDatabasePool(pool);
 const authBase = process.env.NEON_AUTH_BASE_URL!;
@@ -140,7 +141,7 @@ async function credentials(db, path, input, cookieAttrs) {
   if (signup) {
     await db.query("SELECT pg_advisory_xact_lock(76401392)");
     const slots = await db.query("SELECT count(*) AS n FROM ow_hosted.members");
-    if (Number(slots.rows[0].n) >= 10000)
+    if (Number(slots.rows[0].n) >= accountLimit)
       throw new Problem(503, "Hosted signup is full. Continue locally.");
   }
   const upstream = await auth(
@@ -179,8 +180,8 @@ async function credentials(db, path, input, cookieAttrs) {
   ) {
     if (!signup) await db.query("SELECT pg_advisory_xact_lock(76401392)");
     const slot = await db.query(
-      "INSERT INTO ow_hosted.members(user_id,slot) SELECT $1,n FROM generate_series(1,10000) n WHERE NOT EXISTS (SELECT FROM ow_hosted.members m WHERE m.slot=n) ORDER BY n LIMIT 1 ON CONFLICT(user_id) DO NOTHING RETURNING slot",
-      [user.id],
+      "INSERT INTO ow_hosted.members(user_id,slot) SELECT $1,n FROM generate_series(1,$2::integer) n WHERE NOT EXISTS (SELECT FROM ow_hosted.members m WHERE m.slot=n) ORDER BY n LIMIT 1 ON CONFLICT(user_id) DO NOTHING RETURNING slot",
+      [user.id, accountLimit],
     );
     if (
       !slot.rowCount &&
@@ -203,7 +204,7 @@ async function handle(req: Request) {
   const route = new URL(req.url).pathname;
   if (route === "/api/rates" && req.method === "GET") return exchangeRates(pool);
   if (route === "/api/auth-options" && req.method === "GET")
-    return reply({ googleClientId: "", realtime: true });
+    return reply({ googleClientId: "", realtime: true, accountLimit });
   if (!route.startsWith("/api/") || req.method !== "POST")
     return reply({ error: "Unknown route." }, 404);
   const origin = req.headers.get("Origin") || "";

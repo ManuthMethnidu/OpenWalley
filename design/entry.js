@@ -142,6 +142,7 @@ function openEditor(record = null) {
   if(!record)quickLinks.visit("add");
   editing = record;
   entryMetadata = record?.metadata || {};
+  form.querySelector('.selectors').classList.toggle('many-accounts',ledgerAccounts.length>2||ledgerAccounts.some(name=>name.length>6));
   for(const field of ['account','destination']){
     const group=form.querySelector('[name='+field+']').closest('.modes');
     group.replaceChildren(...ledgerAccounts.map((name,index)=>{
@@ -227,17 +228,27 @@ form.onsubmit = event => {
 };
 if(new URLSearchParams(location.search).has("embedded")) document.body.classList.add("embedded-entry");
 const launchKinds = {'#new-expense':'Expense','#new-income':'Income','#new-transfer':'Transfer'};
-if (location.hash === '#add-record' || launchKinds[location.hash] || location.hash === '#pick-category') {
-  const openInitialRecord = () => {
-  openEditor();
-  fields.kind.value = location.hash === '#new-transfer' && ledgerAccounts.length<2 ? 'Expense' : launchKinds[location.hash] || 'Expense';
-  updateMode();
-  if (location.hash === '#pick-category') get('pick').click();
-  };
+async function launchRecord() {
+  const hash=location.hash;
+  if (dialog.open || !(launchKinds[hash] || ['#add-record','#pick-category'].includes(hash))) return;
   const arrivals = document.querySelector('.home-mast .identity').getAnimations();
-  if (arrivals.length) Promise.allSettled(arrivals.map(a=>a.finished)).then(openInitialRecord);
-  else openInitialRecord();
+  await Promise.allSettled(arrivals.map(a=>a.finished));
+  if(location.hash!==hash || dialog.open)return;
+  if(document.documentElement.hasAttribute('data-locked')){
+    window.addEventListener('privacyunlock',launchRecord,{once:true});
+    return;
+  }
+  openEditor();
+  fields.kind.value = hash === '#new-transfer' && ledgerAccounts.length<2 ? 'Expense' : launchKinds[hash] || 'Expense';
+  updateMode();
+  if (hash === '#pick-category') get('pick').click();
 }
+launchRecord();
+window.addEventListener('hashchange',launchRecord);
+dialog.addEventListener('close',()=>{
+  if (launchKinds[location.hash] || ['#add-record','#pick-category'].includes(location.hash))
+    history.replaceState(history.state,'',location.pathname+location.search);
+});
 
 window.addEventListener('ledgerreceived',e=>{
   if(e.detail.prefChanged && !dialog.open){location.reload();return;}

@@ -8,7 +8,7 @@ Open http://localhost:8090 on the same computer. The separate origin starts a fr
 
 For a phone or remote user, put the loopback listener behind the existing VPS HTTPS reverse proxy and set OW_ORIGIN to its exact public origin. The Origin header and secure cookie depend on that address. Protect signup and login with proxy request and connection limits before public exposure. This stage has no verification or password-reset email delivery.
 
-OW_SIGNUP_CAP may lower the 10,000 ceiling. OW_DATABASE_BYTES defaults to 4 GiB and OW_RESERVE_BYTES defaults to 1 GiB free disk. Set these from measured VPS capacity. The local trial imposes a 1 MiB hosted ledger limit. These controls cover app storage and admission. Enforce the hard zero-spend requirement separately in the provider configuration for compute, backups, and network egress before deployment.
+OW_SIGNUP_CAP may lower the 5,000 ceiling. OW_DATABASE_BYTES defaults to 4 GiB and OW_RESERVE_BYTES defaults to 1 GiB free disk. Set these from measured VPS capacity. The local trial imposes a 1 MiB hosted ledger limit. These controls cover app storage and admission. Enforce the hard zero-spend requirement separately in the provider configuration for compute, backups, and network egress before deployment.
 
 OW_DATA defaults to ~/.local/share/openwalley-trial. Keep its generated vault.key private and back it up securely alongside a consistent SQLite backup. Losing the key loses access to hosted ledgers. Sessions expire after seven days. Sync includes ledger records and leaves local metadata, receipt photos, and planning preview data on each device.
 
@@ -26,7 +26,7 @@ For a fresh hosted trial, apply `server/neon.sql` once as the database owner. Cr
 
 ## Managed Neon deployment
 
-The hosted PWA calls a Neon Function through same-origin `/api/` routes. Neon Auth manages email/password credentials and sessions. PostgreSQL stores encrypted ledgers under row-level security. Realtime delivers an account-scoped revision notice to the sync screen. Selecting **Sync now** applies the existing merge rules. The membership table enforces the 10,000-ledger ceiling. Local-only use needs none of these services.
+The hosted PWA calls a Neon Function through same-origin `/api/` routes. Neon Auth manages email/password credentials and sessions. PostgreSQL stores encrypted ledgers under row-level security. Realtime delivers account-scoped revision notices. Active clients merge records and account preferences automatically. **Sync now** also requests a merge. The membership table enforces the 5,000-ledger ceiling. Local-only use needs none of these services.
 
 For a fresh project, link the branch, run `neon env pull`, apply `server/neon/ledger.sql` to its direct database connection, and generate a persistent 32-byte base64 `OW_VAULT_KEY` in the ignored env file. Back up that key securely before accepting users. Run `neon deploy --env .env.local`. The existing function slug is `hello`. Build with `npm run build`. Set `OW_SYNC_ORIGIN` to the function's HTTPS origin on your frontend host and allow your frontend origin in the Function and Realtime configuration.
 

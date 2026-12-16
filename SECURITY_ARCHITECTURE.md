@@ -135,7 +135,9 @@ sequenceDiagram
   - `DELETE /v1/account` deletes all server user rows, encrypted blobs, and device sessions cleanly (parity with the reference app's `Delete Profile and all data`).
 
 ### 5.3 Portable Offline Encrypted Backup (`.owbak`)
-For offline-only users (or synced users wanting local cold backups without Google Drive):
+The current web release uses Web Crypto. The binary file contains the five-byte `OWBK1` identifier, a random 16-byte salt, a random 12-byte IV, and AES-256-GCM ciphertext with a 128-bit authentication tag. The identifier is authenticated as additional data. PBKDF2-HMAC-SHA256 derives the key using 600,000 iterations. See [backup.js](design/screens/backup.js). The local ledger itself remains unencrypted.
+
+The original design below describes a future Argon2id format. It would require a separate format identifier and backward-compatible recovery.
 - Export bundles the full JSON ledger + attachments into a versioned binary/JSON container encrypted with a user-supplied backup passphrase via `Argon2id` → `AES-256-GCM` (`{ format: "owbak", version: 1, kdf: "argon2id", salt, iv, ciphertextWithTag }`), saved cleanly via standard OS file download / Web Share sheet.
 
 ---
