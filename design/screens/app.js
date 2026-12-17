@@ -116,12 +116,13 @@ function special(to,label) {
    const email=node('input');email.type='email';email.placeholder='you@example.com';email.autocomplete='off';const lab=node('label','Email');lab.append(email);
    openSheet('Hosted account',node('p','Hosted registration is unavailable. No information is sent.'),lab,anchor('Continue offline','home.html','primary-link'));return;
  }
- if(to==='#rates'){go(70);return;}
+ if(to==='#rates'){if(current?.id===57)fillCurrencyRate();else go(70);return;}
+ if(to==='#base'){currencySwitcher();return;}
  if(to==='#group'||to==='#subcategory'){
    if(to==='#subcategory'){openSheet(label,node('p','Category nature: '+(current.fields?.find(f=>f.name==='Category nature')?.value||'Want')),anchor('Add subcategory',current.title==='Miscellaneous'?26:10));return;}
    const input=node('input');input.placeholder='Group name';openSheet('Create local group',input,button('Create',()=>{if(!input.value.trim())return;(state.collections.groups||=[]).push({title:input.value.trim()});persist();sheet.close();renderRoute();},'primary'));return;
  }
- const info={'#terms':['Terms of service','You can use your ledger locally or sign in for hosted sync.'],'#privacy':['Privacy','Your ledger is stored on this device. When you enable sync, records, currency and account names also sync to your hosted account.'], '#base':['Base currency',currencyCode+' is the reference currency for this ledger.'],'#social':[label,'No project profile has been configured for this service.']};
+ const info={'#terms':['Terms of service','You can use your ledger locally or sign in for hosted sync.'],'#privacy':['Privacy','Your ledger is stored on this device. When you enable sync, records, currency and account names also sync to your hosted account.'], '#social':[label,'No project profile has been configured for this service.']};
  const [title,copy]=info[to]||[label,''];openSheet(title,node('p',copy));
 }
 const menuGroups=[
@@ -517,7 +518,7 @@ function renderPage(c) {
  if(c.id===127||c.id===128||c.id===130){
    const filters=node('details');filters.append(node('summary','Accounts and filters'),row('Select accounts',3),row('Instant filter',45));surface.append(filters);
  }
- if(c.id===70)surface.append(anchor('Select another pair',71,'pill'));
+ if(c.id===56)surface.append(button('Change base currency',currencySwitcher,'primary'));
  if(c.id===118 && state.collections.payments?.length)surface.append(anchor('View payments',123,'pill'));
  if(c.id===51)surface.append(row('Transfer rules',55));
  if(c.id===77||c.id===73||c.id===67)surface.append(anchor('Back to tools','#menu','back-link'));

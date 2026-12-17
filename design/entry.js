@@ -138,20 +138,22 @@ window.addEventListener('storage', event => {
 });
 let entryMetadata = {};
 function openEditor(record = null) {
-  if(!ledgerAccounts.length){location.href='screens.html#3';return;}
+  if(!record && !ledgerAccounts.length){location.href='screens.html#3';return;}
   if(!record)quickLinks.visit("add");
   editing = record;
   entryMetadata = record?.metadata || {};
-  form.querySelector('.selectors').classList.toggle('many-accounts',ledgerAccounts.length>2||ledgerAccounts.some(name=>name.length>6));
+  const choices=[...new Set([...ledgerAccounts,...(record?[record.account,record.destination].filter(Boolean):[])])];
+  const displayAccount=name=>ledgerAccounts.includes(name)?name:name+' (deleted)';
+  form.querySelector('.selectors').classList.toggle('many-accounts',choices.length>2||choices.some(name=>displayAccount(name).length>6));
   for(const field of ['account','destination']){
     const group=form.querySelector('[name='+field+']').closest('.modes');
-    group.replaceChildren(...ledgerAccounts.map((name,index)=>{
+    group.replaceChildren(...choices.map((name,index)=>{
       const lab=document.createElement('label'),radio=document.createElement('input'),span=document.createElement('span');
-      radio.type='radio';radio.name=field;radio.value=name;radio.checked=index===(field==='destination'&&ledgerAccounts.length>1?1:0);
-      radio.defaultChecked=radio.checked;span.textContent=name;lab.append(radio,span);return lab;
+      radio.type='radio';radio.name=field;radio.value=name;radio.checked=index===(field==='destination'&&choices.length>1?1:0);
+      radio.defaultChecked=radio.checked;span.textContent=displayAccount(name);lab.append(radio,span);return lab;
     }));
   }
-  form.querySelector('[value=Transfer]').parentElement.hidden=ledgerAccounts.length<2;
+  form.querySelector('[value=Transfer]').parentElement.hidden=choices.length<2;
   form.reset(); fields.amount.removeAttribute('aria-invalid'); resetCalculation();
   selectedCategory = 'Groceries';
   showCategory(get('pick'), selectedCategory);
@@ -204,7 +206,13 @@ form.onsubmit = event => {
   }
   const kind = fields.kind.value;
   const transfer = kind === 'Transfer';
-  if (transfer && accountValue() === fields.destination.value) {
+  const account = accountValue();
+  if (!account) {
+    message.textContent = 'Choose an account before saving.';
+    return;
+  }
+  const destination = transfer ? fields.destination.value : undefined;
+  if (transfer && (!destination || account === destination)) {
     message.textContent = 'Choose two different accounts.';
     return;
   }
@@ -212,7 +220,7 @@ form.onsubmit = event => {
   const label = kind === 'Expense' ? selectedCategory : '';
   const title = fields.description.value.trim() || label || kind;
   const updated = {title, category, metadata:entryMetadata, label: title === label ? '' : label,
-    account: accountValue(), destination: transfer ? fields.destination.value : undefined,
+    account, destination,
     cents: kind === 'Income' ? amount : -amount, dateTime: draftDate};
   if (window.openWalleyTrial) updated.id = editing?.id || (crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join(''));
   ledgerUI.invalidateSearch();

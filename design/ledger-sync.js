@@ -7,15 +7,50 @@ const ledgerSync=(()=>{
   const publicRow=({id,title,category,account,cents,dateTime,day,label,destination})=>
     JSON.parse(JSON.stringify({id,title,category,account,cents,dateTime,day,label,destination}));
   const active=()=>localStorage.getItem('ow-signed-out')?null:localStorage.getItem(emailKey);
+  async function loadPairRates(from,to){
+    const snapshot=await ledgerRates.load({allowPublic:true,pair:[from,to]});
+    if(!(snapshot?.rates?.[from]>0 && snapshot?.rates?.[to]>0))throw Error('Could not load exchange rates to convert '+from+' to '+to+'.');
+    return snapshot.rates;
+  }
   async function exchange(){
     const email=active();
     if(!email)return;
     const cloud=await hostedApi('pull',{email});
     const localSnapshot=localStorage.getItem(draftStore), prefSnapshot=localStorage.getItem(preferenceKey);
     const originals=new Map(readLedger().map(r=>[r.id,r]));
-    const local=new Map([...originals].map(([id,r])=>[id,publicRow(r)]));
+    const rawLocal=new Map([...originals].map(([id,r])=>[id,publicRow(r)]));
+    const local=new Map([...rawLocal].map(([id,r])=>[id,{...r}]));
     const base=new Map(JSON.parse(localStorage.getItem(baseKey)||'[]').map(r=>[r.id,r]));
     const remote=new Map(cloud.records.map(r=>[r.id,r]));
+    const prior=JSON.parse(localStorage.getItem(prefBase)||'null');
+    const here=prefSnapshot?JSON.parse(prefSnapshot):null;
+    const localCurrency=(here||(local.size||loadProfile()?ledgerPreferences():null))?.currency;
+    const cloudCurrency=cloud.preferences?.currency;
+    const localChangedCurrency=Boolean(prior && cloudCurrency && localCurrency && localCurrency!==prior.currency && prior.currency===cloudCurrency);
+    const targetCurrency=localChangedCurrency?localCurrency:(cloudCurrency||localCurrency);
+    let convertedFrom=null;
+    if(cloudCurrency && localCurrency && cloudCurrency!==localCurrency){
+      if(localChangedCurrency){
+        const incoming=[...remote.values(),...base.values()];
+        if(incoming.length){
+          const rates=await loadPairRates(cloudCurrency,localCurrency);
+          for(const [id,r] of remote)remote.set(id,{...r,cents:ledgerRates.convert(r.cents,cloudCurrency,localCurrency,rates)});
+          for(const [id,b] of base)base.set(id,{...b,cents:ledgerRates.convert(b.cents,cloudCurrency,localCurrency,rates)});
+        }
+      }else{
+        const toConvert=[...local.entries()].filter(([id,r])=>!prior || !equal(r,base.get(id)));
+        if(toConvert.length){
+          const rates=await loadPairRates(localCurrency,cloudCurrency);
+          for(const [id,r] of toConvert){
+            const cents=ledgerRates.convert(r.cents,localCurrency,cloudCurrency,rates);
+            local.set(id,{...r,cents});
+            const orig=originals.get(id);
+            if(orig)originals.set(id,{...orig,cents});
+          }
+          convertedFrom=localCurrency;
+        }
+      }
+    }
     const conflicts=[], merged=[];
     for(const id of new Set([...local.keys(),...remote.keys()])){
       const l=local.get(id),r=remote.get(id),b=base.get(id);
@@ -29,13 +64,15 @@ const ledgerSync=(()=>{
       }
       if(value)merged.push(value);
     }
-    if(conflicts.length)return {conflicts};
-    const prior=JSON.parse(localStorage.getItem(prefBase)||'null');
-    const here=prefSnapshot?JSON.parse(prefSnapshot):null;
+    if(conflicts.length)return {conflicts,currency:targetCurrency};
     let prefs=here||cloud.preferences||(loadProfile()?ledgerPreferences():undefined);
-    if(cloud.preferences && (!prior || equal(here,prior)))prefs=cloud.preferences;
-    else if(prior && cloud.preferences && here){
-      prefs={...here,accounts:[...new Set([...here.accounts,...cloud.preferences.accounts])].filter(n=>
+    if(cloud.preferences && (!prior || equal(here,prior))){
+      if(!prior && here?.accounts?.length){
+        const used=new Set([...local.values()].flatMap(r=>[r.account,r.destination].filter(Boolean)));
+        prefs={...cloud.preferences,accounts:[...new Set([...cloud.preferences.accounts,...here.accounts.filter(n=>used.has(n))])].slice(0,100)};
+      }else prefs=cloud.preferences;
+    }else if(prior && cloud.preferences && here){
+      prefs={currency:targetCurrency,accounts:[...new Set([...here.accounts,...cloud.preferences.accounts])].filter(n=>
         !prior.accounts.includes(n)||(here.accounts.includes(n)&&cloud.preferences.accounts.includes(n)))};
     }
     if(active()!==email)return;
@@ -48,13 +85,13 @@ const ledgerSync=(()=>{
     localStorage.setItem(baseKey,JSON.stringify(merged));
     if(prefs)localStorage.setItem(prefBase,JSON.stringify(prefs));
     if(localStorage.getItem(draftStore)!==localSnapshot||localStorage.getItem(preferenceKey)!==prefSnapshot){repeat=true;return;}
-    const changed=merged.length!==local.size||merged.some(r=>!equal(r,local.get(r.id)));
+    const changed=merged.length!==rawLocal.size||merged.some(r=>!equal(r,rawLocal.get(r.id)));
     if(changed)localStorage.setItem(draftStore,JSON.stringify(merged.map(r=>({...r,metadata:originals.get(r.id)?.metadata||{}}))));
     const prefChanged=prefs&&!equal(prefs,here);
     if(prefChanged)localStorage.setItem(preferenceKey,JSON.stringify(prefs));
     choices.clear();
     if(changed||prefChanged)window.dispatchEvent(new CustomEvent('ledgerreceived',{detail:{prefChanged}}));
-    return {count:merged.length,conflicts:[]};
+    return {count:merged.length,conflicts:[],currency:prefs?.currency||targetCurrency||localCurrency,convertedFrom};
   }
   function sync(){
     if(running){repeat=true;return running;}

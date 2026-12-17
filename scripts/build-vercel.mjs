@@ -23,6 +23,7 @@ if(backend){
 // Returning users must revalidate the document and update script, even without a worker.
 routes.push({src:'/(.*[.](html|js|css|webmanifest))?',headers:{'cache-control':'no-cache, must-revalidate'},continue:true});
 routes.push({handle:'filesystem'});
+routes.push({src:'/(?!(?:api|_vercel)/).*',status:404,dest:'/404.html'});
 await writeFile(out+'/config.json',JSON.stringify({version:3,routes}));
 await writeFile(out+'/static/trial-config.js','window.openWalleyTrial=true;window.openWalleySyncAvailable='+Boolean(backend)+';\n');
 await versionWeb(out+'/static');

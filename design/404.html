@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="/privacy-lock.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Page not found · OpenWalley</title>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/brand/app-icon.svg"><link rel="apple-touch-icon" href="/brand/touch-icon.png"><link rel="stylesheet" href="/home.css?v=10">
+<style>
+  .home-link { color:var(--ink); text-decoration:none; font:650 26px var(--heading); letter-spacing:-.045em; }
+  main.not-found { display:block; max-width:620px; padding-top:clamp(32px,6vw,72px); }
+  .not-found .eyebrow { margin:0 0 var(--space-2); font:var(--type-caption); color:var(--quiet); }
+  .not-found h1 { font:var(--type-display); letter-spacing:-.045em; }
+  .not-found .copy { margin:var(--space-4) 0 var(--space-6); max-width:54ch; font:var(--type-body); color:var(--quiet); }
+  .path-card {
+    display:grid; gap:6px; margin:0 0 var(--space-6); padding:var(--space-4);
+    background:var(--surface); border:1px solid var(--card-edge); border-radius:var(--radius);
+    box-shadow:0 2px 7px #0002,inset 0 1px #ffffff18;
+  }
+  .path-card span { font:var(--type-caption); color:var(--quiet); }
+  .path-card strong { font:650 18px/1.35 var(--heading); overflow-wrap:anywhere; }
+  .not-found-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+  .not-found-actions a {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:var(--tap); width:auto; padding:10px 18px;
+    font:var(--type-action); text-decoration:none;
+  }
+  .not-found-actions .secondary { color:var(--ink); }
+  .not-found-actions .secondary:hover { background:var(--surface); }
+  @media(max-width:480px) { .not-found-actions a { flex:1 1 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="mast">
+    <a class="identity home-link" href="/home.html">OpenWalley</a>
+    <a class="menu-entry hamburger" href="/screens.html#menu" aria-label="Open menu"><span aria-hidden="true"></span></a>
+  </div>
+</header>
+<main class="not-found">
+  <p class="eyebrow">404 · Page not found</p>
+  <h1>Page not found</h1>
+  <p class="copy">This page does not exist or may have moved. Your local ledger and preferences on this device are untouched.</p>
+  <div class="path-card">
+    <span>Requested path</span>
+    <strong id="missing-path">/404.html</strong>
+  </div>
+  <div class="not-found-actions">
+    <a class="primary" href="/home.html">Open Home</a>
+    <a class="secondary" href="/screens.html#menu">Open menu</a>
+  </div>
+</main>
+<footer>
+  <a href="/index.html">Setup</a>
+  <a href="/sync.html">Account &amp; sync</a>
+  <a href="/cookies.html">Cookies and privacy</a>
+</footer>
+<script>
+  document.getElementById('missing-path').textContent = (location.pathname + location.search) || '/404.html';
+</script>
+<script src="/device-feedback.js?v=4"></script>
+<script src="/theme.js?v=9"></script>
+</body>
+</html>

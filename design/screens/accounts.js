@@ -98,30 +98,120 @@ function accountEditor(name){
   openSheet(name||'Add account',form);
 }
 async function showRates(){
-  const select=node('select'),label=node('label','Base currency'),result=node('div');
-  currencyOptions(select,currencyCode);label.append(select);surface.append(label,result);
-  result.textContent='Loading exchange rates…';
-  const key='ow-exchange-rates';
-  let snapshot,offline=false;
-  try{snapshot=JSON.parse(localStorage.getItem(key));}catch{}
-  const age=Date.now()-snapshot?.savedAt;
-  if(!snapshot?.rates || !(age>=0 && age<(snapshot.stale?60000:600000))){
-    try{
-      if(window.openWalleySyncAvailable===false)throw Error('Offline ledger');
-      const fresh=await hostedApi('rates');
-      if(!fresh?.rates?.USD || !fresh.date)throw Error('Missing rates');
-      snapshot={...fresh,savedAt:Date.now()};
-      try{localStorage.setItem(key,JSON.stringify(snapshot));}catch{}
-    }catch{offline=true;}
+  let host=surface.querySelector('[data-rates]');
+  if(!host){host=node('section');host.dataset.rates='';surface.append(host);}
+  const select=node('select'),label=node('label','Base currency'),refresh=button('Refresh rates',()=>load(true),'secondary'),result=node('div');
+  const amountLabel=node('label','Convert amount'),amount=node('input'),target=node('select'),targetLabel=node('label','To currency'),converted=node('p','','datum');
+  amount.type='number';amount.step='any';amount.min='0';amount.inputMode='decimal';amount.value='1';
+  currencyOptions(select,currencyCode);
+  currencyOptions(target,currencyCode==='USD'?'LKR':'USD');
+  label.append(select);amountLabel.append(amount);targetLabel.append(target);
+  host.replaceChildren(label,amountLabel,targetLabel,converted,refresh,result);
+  let snapshot=null;
+  function updateConverter(){
+    converted.replaceChildren();
+    const a=Number(amount.value),r1=snapshot?.rates?.[select.value],r2=snapshot?.rates?.[target.value];
+    if(!(r1>0 && r2>0) || !Number.isFinite(a) || a<0){converted.hidden=true;return;}
+    converted.hidden=false;
+    const out=(a*r2/r1).toLocaleString('en',{maximumFractionDigits:2});
+    converted.append(node('span',a.toLocaleString('en',{maximumFractionDigits:2})+' '+select.value),node('strong',out+' '+target.value));
   }
   function display(){
     result.replaceChildren();
-    if(!snapshot?.rates?.[select.value]){result.textContent=snapshot?'No reference rate available for this currency.':'No cached rates. Connect to a hosted ledger to refresh rates.';return;}
-    result.append(node('p',(offline||snapshot.stale?'Last known rates · ':'Reference rates · ')+snapshot.date+' · 1 '+select.value));
+    updateConverter();
+    if(!snapshot?.rates?.[select.value]){result.textContent=snapshot?'No reference rate available for this currency.':'Rates unavailable offline. Try Refresh rates when connected.';return;}
+    result.append(node('p',(snapshot.offline||snapshot.stale?'Last known rates · ':'Reference rates · ')+snapshot.date+' · 1 '+select.value));
     for(const [code,value] of Object.entries(snapshot.rates).sort()){
       if(code===select.value)continue;
       const line=node('div','','datum');line.append(node('span',code),node('strong',(value/snapshot.rates[select.value]).toLocaleString('en',{maximumSignificantDigits:6})));result.append(line);
     }
   }
-  select.onchange=display;display();
+  async function load(force=false){
+    refresh.disabled=true;
+    result.textContent='Loading exchange rates…';
+    snapshot=await ledgerRates.load({force,allowPublic:force || !ledgerRates.readCache()?.rates});
+    refresh.disabled=false;
+    display();
+  }
+  select.onchange=amount.oninput=target.onchange=display;
+  await load(false);
+}
+async function fillCurrencyRate(){
+  const form=surface.querySelector('form'),status=byId('feedback');
+  const model=drafts.get(57);
+  if(!form || !model)return;
+  const target=model.Currency||currencyCode;
+  status.textContent='Loading exchange rate…';
+  const snapshot=await ledgerRates.load({force:true,allowPublic:true,pair:[currencyCode,target]});
+  if(!(snapshot?.rates?.[currencyCode]>0 && snapshot?.rates?.[target]>0)){status.textContent='Exchange rate unavailable for '+target+'.';return;}
+  const rate=snapshot.rates[target]/snapshot.rates[currencyCode];
+  const inverse=1/rate;
+  const updates={Rate:String(Number(rate.toPrecision(6))),'Inverse rate':String(Number(inverse.toPrecision(6))),Code:model.Code||target,Symbol:model.Symbol||target};
+  Object.assign(model,updates);
+  for(const [k,v] of Object.entries(updates)){const el=form.elements[k];if(el)el.value=v;}
+  status.textContent='Updated '+currencyCode+' / '+target+' ('+snapshot.date+').';
+}
+async function currencySwitcher(){
+  const form=node('form'),label=node('label','Base currency'),select=node('select'),info=node('p'),submit=node('button','Convert and save','primary');
+  submit.type='submit';submit.disabled=true;
+  currencyOptions(select,currencyCode);label.append(select);
+  info.setAttribute('role','status');
+  form.append(label,info,submit);
+  openSheet('Change base currency',form);
+  let snapshot=await ledgerRates.load({allowPublic:true});
+  function update(){
+    const next=select.value;
+    if(next===currencyCode){info.textContent=currencyCode+' is already the active base currency.';submit.disabled=true;return;}
+    const r1=snapshot?.rates?.[currencyCode],r2=snapshot?.rates?.[next];
+    if(!(r1>0 && r2>0)){info.textContent='Exchange rates are required to convert from '+currencyCode+' to '+next+'.';submit.disabled=true;return;}
+    const factor=r2/r1;
+    info.textContent='1 '+currencyCode+' = '+factor.toLocaleString('en',{maximumSignificantDigits:6})+' '+next+' ('+snapshot.date+'). Existing records and local plans will be converted.';
+    submit.disabled=false;
+  }
+  select.onchange=async()=>{
+    if(!snapshot?.rates?.[select.value])snapshot=await ledgerRates.load({force:true,allowPublic:true,pair:[currencyCode,select.value]});
+    update();
+  };
+  update();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const next=select.value;
+    if(next===currencyCode || !(snapshot?.rates?.[currencyCode]>0 && snapshot?.rates?.[next]>0))return;
+    const raw=localStorage.getItem(draftStore);
+    const rows=readLedger();
+    if(raw && JSON.parse(raw).length!==rows.length){info.textContent='Check unread records before converting.';return;}
+    try{
+      const convertedRows=rows.map(r=>({...r,cents:ledgerRates.convert(r.cents,currencyCode,next,snapshot.rates)}));
+      const factor=snapshot.rates[next]/snapshot.rates[currencyCode];
+      for(const col of ['budgets','debts','payments']){
+        for(const item of state.collections[col]||[]){
+          if((item.fields?.Currency||currencyCode)!==currencyCode)continue;
+          const val=Number(item.fields.Amount);
+          if(Number.isFinite(val)&&val>0)item.fields.Amount=(Math.round(val*100*factor)/100).toFixed(2);
+          item.fields.Currency=next;
+        }
+      }
+      const loanBackup=[];
+      for(const k of Object.keys(localStorage).filter(x=>x.startsWith(investmentLoans.prefix))){
+        const item=JSON.parse(localStorage.getItem(k));
+        loanBackup.push([k,localStorage.getItem(k)]);
+        if(item && typeof item.principal==='number')item.principal=ledgerRates.convert(item.principal,currencyCode,next,snapshot.rates);
+        else if(item && typeof item.cents==='number')item.cents=ledgerRates.convert(item.cents,currencyCode,next,snapshot.rates);
+        localStorage.setItem(k,JSON.stringify(item));
+      }
+      const prevStore=localStorage.getItem(storeKey);
+      try{
+        localStorage.setItem(draftStore,JSON.stringify(convertedRows));
+        persist();
+        savePreferences({...ledgerPreferences(),currency:next});
+      }catch(err){
+        if(raw===null)localStorage.removeItem(draftStore);else localStorage.setItem(draftStore,raw);
+        if(prevStore===null)localStorage.removeItem(storeKey);else localStorage.setItem(storeKey,prevStore);
+        for(const [k,v] of loanBackup)localStorage.setItem(k,v);
+        throw err;
+      }
+      sheet.close();
+      location.reload();
+    }catch(err){info.textContent=err.message;}
+  };
 }

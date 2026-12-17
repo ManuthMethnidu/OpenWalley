@@ -11,9 +11,12 @@ async function hostedApi(endpoint, body) {
       responseType:'json', connectTimeout:12000, readTimeout:20000
     });
     status=result.status; data=result.data;
+    if(typeof data==='string'){try{data=JSON.parse(data);}catch{}}
   } else {
     const response=await fetch(path,{method,headers,body:JSON.stringify(body),cache:'no-store'});
-    status=response.status; data=await response.json();
+    status=response.status;
+    const text=await response.text();
+    try{data=text?JSON.parse(text):{};}catch{data={};}
   }
   if(status<200 || status>=300)throw Object.assign(Error(data?.error || 'Hosted service unavailable.'),{status});
   return data;

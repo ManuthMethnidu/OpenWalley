@@ -23,6 +23,19 @@ class Preview(SimpleHTTPRequestHandler):
             return self.proxy()
         self.send_error(404)
 
+    def send_error(self, code, message=None, explain=None):
+        page = output / "static" / "404.html"
+        if code == 404 and self.command in ("GET", "HEAD") and not self.path.startswith("/api/") and page.is_file():
+            body = page.read_bytes()
+            self.send_response(404)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            if self.command == "GET":
+                self.wfile.write(body)
+            return
+        super().send_error(code, message, explain)
+
     def proxy(self):
         size = int(self.headers.get("Content-Length", 0))
         if size > 2 * 1024 * 1024:

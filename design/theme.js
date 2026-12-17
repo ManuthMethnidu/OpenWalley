@@ -91,7 +91,7 @@ if (!window.Capacitor?.isNativePlatform?.() && window.isSecureContext && 'servic
   }
   window.addEventListener('load',async()=>{
     try{
-      const registration=await workers.register('sw.js',{updateViaCache:'none'});
+      const registration=await workers.register('/sw.js',{updateViaCache:'none'});
       let lastCheck=Date.now();
       function refresh(){
         if(document.hidden || !navigator.onLine || Date.now()-lastCheck<60000)return;

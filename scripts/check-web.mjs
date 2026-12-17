@@ -249,7 +249,7 @@ try {
   const ids=await page.evaluate(()=>Array.from(screens.keys()));
   for(const width of [375,768,1440]){
     await page.setViewportSize({width,height:width===375?812:900});
-    for(const name of ['quick-settings','feedback-settings','sync','cookies','record-patterns','system','home']){
+    for(const name of ['quick-settings','feedback-settings','sync','cookies','record-patterns','system','404','home']){
       await page.goto('/'+name+'.html');
       const styled=await page.evaluate(async()=>{
         await document.fonts.ready;
@@ -294,7 +294,32 @@ try {
     }
     console.log(ids.length+' routes rendered at '+width+'px.');
   }
+  await visit(3);
+  await click('Savings');
+  await click('Edit opening balance');
+  page.once('dialog',d=>d.accept());
+  await click('Delete account');
+  await page.waitForSelector('#sheet',{state:'hidden'});
+  await page.goto('/home.html#records');
+  await page.locator('.record-row').filter({hasText:'Savings'}).filter({hasText:'Coffee'}).click();
+  await click('Edit record');
+  await page.locator('#entry input[name=account]:checked + span').getByText('Savings (deleted)',{exact:true}).waitFor();
+  await page.fill('#entry input[name=amount]','30');
+  await click('Save changes');
+  await page.waitForSelector('#record-dialog',{state:'hidden'});
+  await page.reload();
+  assert.deepEqual(await page.evaluate(()=>{const r=readLedger().find(x=>x.title==='Coffee');return [r?.account,r?.cents];}),['Savings',-3000]);
   assert.deepEqual(errors,[]);
+  const notFoundPage=await context.newPage();
+  const notFoundErrors=[];
+  notFoundPage.on('pageerror',e=>notFoundErrors.push(e.message));
+  notFoundPage.on('response',r=>{if(r.status()>=400 && new URL(r.url()).pathname!=='/missing/route')notFoundErrors.push(r.status()+' '+r.url());});
+  const missing=await notFoundPage.goto('/missing/route');
+  assert.equal(missing.status(),404);
+  assert.equal(await notFoundPage.textContent('h1'),'Page not found');
+  assert.equal(await notFoundPage.textContent('#missing-path'),'/missing/route');
+  assert.deepEqual(notFoundErrors,[]);
+  await notFoundPage.close();
 } finally {
   await browser.close();
 }
