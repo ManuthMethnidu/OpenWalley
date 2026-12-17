@@ -9,9 +9,9 @@
 
 OpenWalley is a local-first personal finance app for the web, Android, and iOS. Start with a cash balance or import existing records from CSV, then track income, expenses, and transfers in your chosen ledger currency. You can use the ledger offline without creating an account. Bank accounts are optional, and receipt photos stay on the device where you add them.
 
-**[Open the web app](https://openwalley.mteck.tech)** · **[Download Android APK](https://github.com/ManuthMethnidu/OpenWalley/releases/download/v1/v1.apk)** · [Release notes and SHA-256 checksums](https://github.com/ManuthMethnidu/OpenWalley/releases/tag/v1)
+**[Open the web app](https://openwalley.mteck.tech)** · **[Download Android APK](https://github.com/ManuthMethnidu/OpenWalley/releases/download/v1.1/v1.1.apk)** · [Release notes and SHA-256 checksums](https://github.com/ManuthMethnidu/OpenWalley/releases/tag/v1.1)
 
-**[Download the unsigned iOS IPA](https://github.com/ManuthMethnidu/OpenWalley/releases/download/v1/v1.ipa)**. Sign the IPA with your Apple development identity and a provisioning profile for your device before installing it. Both mobile apps bundle the interface with Capacitor and store the ledger on the device with optional Neon account sync.
+**[Download the unsigned iOS IPA](https://github.com/ManuthMethnidu/OpenWalley/releases/download/v1.1/v1.1.ipa)**. Sign the IPA with your Apple development identity and a provisioning profile for your device before installing it. Both mobile apps bundle the interface with Capacitor and store the ledger on the device with optional Neon account sync.
 
 ## Run the web app locally
 
