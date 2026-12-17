@@ -132,15 +132,6 @@ const menuGroups=[
  ['Tools',[['Shopping lists',78,'basket'],['Warranties',76,'warranty'],['Loyalty cards',72,'card'],['Currency rates',70,'chart'],['Imports',68,'import'],['Exports',67,'import']]],
  ['Preferences',[['Settings',1,'rules'],['Notifications',167,'clock'],['Replay onboarding','index.html?tour=1','wallet'],['About OpenWalley',194,'info']]]
 ];
-function displayControls() {
- const group=node('fieldset','','display-controls');
- group.append(node('legend','Appearance'));
- const label=node('label','Dark mode'), input=node('input');
- input.type='checkbox';input.dataset.display='theme';
- label.append(input);group.append(label);
- surface.append(group);
- displayPreferences.apply();
-}
 function menu() {
  surface.append(node('h1','Menu'));
  for(const [title,items] of menuGroups){surface.append(node('h2',title));const grid=node('div','','menu-grid');
@@ -483,6 +474,174 @@ function aboutScreen(surface) {
 
  surface.append(hero,starCard,specs,links);
 }
+function chevronSvg() {
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ svg.setAttribute('width','16');svg.setAttribute('height','16');
+ svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
+ svg.setAttribute('stroke-width','1.8');svg.setAttribute('stroke-linecap','round');
+ svg.setAttribute('stroke-linejoin','round');
+ const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+ p.setAttribute('d','m9 6 6 6-6 6');svg.append(p);return svg;
+}
+function settingRow(title,meta,to,highlight=false) {
+ const a=anchor('',to,'setting-row');
+ const right=node('span','','setting-row-meta');
+ if(meta){const badge=node('span',meta,'setting-badge'+(highlight?' is-active':''));right.append(badge);}
+ right.append(chevronSvg());
+ a.append(node('span',title,'setting-row-label'),right);
+ return a;
+}
+function settingSwitch(title,hint,configure) {
+ const lab=node('label','','setting-switch');
+ const copy=node('span','','setting-switch-copy');
+ const sub=node('small',hint);
+ copy.append(node('strong',title),sub);
+ const input=node('input');input.type='checkbox';
+ configure(input,sub);
+ lab.append(copy,input);
+ return {row:lab,input,sub};
+}
+function settingsScreen(surface) {
+ const prefs=ledgerPreferences(),profile=loadProfile();
+ let syncEmail='';
+ try{
+  if(!localStorage.getItem('ow-signed-out'))syncEmail=localStorage.getItem('openwalley-sync-email')||'';
+ }catch{}
+ let lockCfg=null;
+ try{lockCfg=JSON.parse(localStorage.getItem('ow-screen-lock-v1'));}catch{}
+ const lockText=lockCfg?(lockCfg.device?'PIN & device':'PIN active'):'Off';
+ const qState=quickLinks.state();
+ const soundChannel=deviceFeedback.channel();
+ const soundOn=Boolean(soundChannel && deviceFeedback.preferences().sound);
+
+ const workbench=node('div','','settings-workbench');
+
+ // Top architectural profile & ledger status band
+ const idCard=node('section','','settings-identity');
+ const idTop=node('div','','settings-identity-top');
+ const who=node('div','','settings-who');
+ const avatar=node('div','','settings-avatar');
+ const personName=profile?.name?.trim()||'';
+ if(personName){avatar.textContent=personName[0].toUpperCase();}
+ else{avatar.append(icon('wallet'));}
+ const idMeta=node('div','','settings-id-meta');
+ idMeta.append(node('h2',personName||'Local ledger'));
+ const syncNote=window.openWalleySyncAvailable===false
+  ?'Stored locally in this browser'
+  :(syncEmail?'Signed in as '+syncEmail:'Local ledger in this browser');
+ idMeta.append(node('p',syncNote,'subtle'));
+ who.append(avatar,idMeta);
+
+ const idActions=node('div','','settings-id-actions');
+ idActions.append(anchor(personName?'Edit profile':'Set up profile',2,'settings-btn primary-link'));
+ if(window.openWalleySyncAvailable!==false){
+  idActions.append(anchor(syncEmail?'Manage sync':'Account & sync','sync.html','settings-btn secondary-link'));
+ }
+ idTop.append(who,idActions);
+
+ const strip=node('nav','','settings-pills');
+ strip.setAttribute('aria-label','Ledger summary');
+ const makeChip=(label,val,to,active=false)=>{
+  const chip=anchor('',to,'settings-chip'+(active?' is-active':''));
+  chip.append(node('span',label),node('strong',val));return chip;
+ };
+ strip.append(
+  makeChip('Currency',currencyCode,56),
+  makeChip('Accounts',number(prefs.accounts.length),3),
+  makeChip('Screen lock',lockText,59,Boolean(lockCfg))
+ );
+ idCard.append(idTop,strip);
+
+ // Two-column body: Left sticky device switches + shortcuts; Right grouped directory
+ const grid=node('div','','settings-grid');
+ const rail=node('aside','','settings-rail');
+
+ const devGroup=node('section','','settings-rail-section');
+ devGroup.append(node('h2','This device'),node('p','Preferences stored only in this browser.','settings-sub'));
+ const switchPanel=node('div','','settings-panel');
+
+ const darkSwitch=settingSwitch('Dark mode','Use dark charcoal canvas instead of light paper',input=>{
+  input.dataset.display='theme';
+ });
+ const maskSwitch=settingSwitch('Hide amounts',displayPreferences.masked?'Balances masked across screens':'Show ledger amounts in plain figures',input=>{
+  input.dataset.display='masked';
+  input.addEventListener('change',()=>{
+   maskSwitch.sub.textContent=input.checked?'Balances masked across screens':'Show ledger amounts in plain figures';
+  });
+ });
+ const soundStatus=node('p','','settings-live-status');
+ soundStatus.setAttribute('role','status');
+ const previewSound=button('Preview chime',async()=>{
+  soundStatus.textContent=await deviceFeedback.confirm()?'Sound preview played.':'Sound preview unavailable.';
+ },'settings-inline-action');
+ previewSound.hidden=!soundOn;
+
+ const soundSwitch=settingSwitch('Desktop save sound',soundChannel?'Quiet chime when saving records':'Available on desktop browsers',input=>{
+  input.checked=soundOn;
+  input.disabled=!soundChannel;
+  input.onchange=()=>{
+   deviceFeedback.configure('sound',input.checked);
+   const on=Boolean(soundChannel && deviceFeedback.preferences().sound);
+   previewSound.hidden=!on;
+   if(!on)soundStatus.textContent='';
+  };
+ });
+
+ switchPanel.append(darkSwitch.row,maskSwitch.row,soundSwitch.row);
+ devGroup.append(switchPanel,previewSound,soundStatus);
+
+ const shortcutGroup=node('section','','settings-rail-section');
+ shortcutGroup.append(node('h2','Device shortcuts'));
+ const shortcutList=node('div','','settings-list');
+ shortcutList.append(
+  settingRow('Home quick links',number(qState.pins.length)+' of '+number(quickLinks.limit)+' pinned','quick-settings.html'),
+  settingRow('Replay onboarding','6 slides','index.html?tour=1')
+ );
+ shortcutGroup.append(shortcutList);
+ rail.append(devGroup,shortcutGroup);
+
+ const dir=node('div','','settings-directory');
+ const addGroup=(title,caption,rows)=>{
+  const sec=node('section','','settings-dir-group');
+  sec.append(node('h2',title),node('p',caption,'settings-sub'));
+  const list=node('div','','settings-list');
+  for(const item of rows)list.append(item);
+  sec.append(list);
+  dir.append(sec);
+ };
+
+ const countText=(arr,unit)=>arr?.length?number(arr.length)+' '+unit:'';
+ addGroup('Ledger & automation','Accounts, currencies, categories, and automatic rules.',[
+  settingRow('Accounts',number(prefs.accounts.length)+' active',3),
+  settingRow('Currencies',currencyCode+(state.collections.currencies?.length?' + '+number(state.collections.currencies.length):''),56),
+  settingRow('Categories',number(Object.keys(taxonomy).length)+' groups',5),
+  settingRow('Labels',countText(state.collections.labels,'saved')||'Tags',27),
+  settingRow('Templates',countText(state.collections.templates,'saved')||'Quick entries',40),
+  settingRow('Filters','Search presets',45),
+  settingRow('Automatic rules',countText(state.collections.rules,'saved')||'Categorization',47)
+ ]);
+
+ addGroup('Privacy, backups & alerts','Screen protection, encrypted portability, and system settings.',[
+  settingRow('Security',lockText,59,Boolean(lockCfg)),
+  settingRow('Backup and recovery','.owbak archive',193),
+  settingRow('Personal data & privacy','Device storage',61),
+  settingRow('Notifications','Alerts & reminders',58),
+  settingRow('Sound',soundOn?'On':soundChannel?'Off':'Desktop only','feedback-settings.html'),
+  settingRow('Advanced settings','Format & cycles',60)
+ ]);
+
+ addGroup('Project & legal','Open-source repository and local policies.',[
+  settingRow('About OpenWalley','Star on GitHub',194),
+  settingRow('Design system','Tokens', 'system.html'),
+  settingRow('Cookies and privacy','Local policy','cookies.html')
+ ]);
+
+ grid.append(rail,dir);
+ workbench.append(idCard,grid);
+ surface.append(workbench);
+ displayPreferences.apply();
+}
 function visuals(c) {
  const el=node('div','','visual');
  if(c.visual==='scanner'){mountScanner(el);surface.append(el);return;}
@@ -625,6 +784,7 @@ function shareStats(text){
 }
 function renderPage(c) {
  navigation(c);
+ if(c.id===1){settingsScreen(surface);return;}
  if(c.id===171){accountDetail();return;}
  if(c.id===193){backupScreen(surface);return;}
  if(c.id===194){aboutScreen(surface);return;}
@@ -679,7 +839,6 @@ function renderPage(c) {
  if(c.id===118 && state.collections.payments?.length)surface.append(anchor('View payments',123,'pill'));
  if(c.id===51)surface.append(row('Transfer rules',55));
  if(c.id===77||c.id===73||c.id===67)surface.append(anchor('Back to tools','#menu','back-link'));
- if(c.id===1)displayControls();
  if(c.id===70&&state.ratePair)surface.append(node('p','Selected pair · '+state.ratePair));
  if(c.id===166)surface.append(row('Notifications',167),row('Wallet dashboard',176),row('Budgets & goals',168));
  if(c.actions){const actions=node('div','','actions');for(const a of c.actions)actions.append(pageAction(c,a));surface.append(scrollRow(actions));}
@@ -734,7 +893,7 @@ function renderRoute() {
  window.scrollTo(0,0);if(!byId('state-modal').open)surface.focus({preventScroll:true});
  if(current?.anchor)requestAnimationFrame(()=>{const target=current.anchor==='subcategories'?byId('subcategories'):surface.querySelector('form label:nth-last-of-type(3)');target?.scrollIntoView({block:'center'});});
 }
-window.addEventListener('storage',e=>{if((current?.id===59 && e.key==='ow-screen-lock-v1')||(current?.id===30 && e.key?.startsWith(investmentLoans.prefix))||(e.key===draftStore&&current?.charts)||e.key==='openwalley-hide-amounts'||e.key===null)renderRoute();});
+window.addEventListener('storage',e=>{if(([1,59].includes(current?.id) && ['ow-screen-lock-v1','openwalley-theme','openwalley-device-feedback-v1','openwalley-sync-email',null].includes(e.key))||(current?.id===30 && e.key?.startsWith(investmentLoans.prefix))||(e.key===draftStore&&current?.charts)||e.key==='openwalley-hide-amounts'||e.key===null)renderRoute();});
 window.addEventListener('pageshow',e=>{if(e.persisted)renderRoute();});
 window.addEventListener('pagehide',()=>stopScanner?.());
 window.addEventListener('hashchange',renderRoute);renderRoute();

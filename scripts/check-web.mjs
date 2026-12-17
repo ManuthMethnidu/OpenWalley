@@ -294,6 +294,15 @@ try {
     }
     console.log(ids.length+' routes rendered at '+width+'px.');
   }
+  await visit(1);
+  assert.ok(await page.locator('.settings-workbench').isVisible(),'Redesigned Settings workbench missing');
+  assert.ok(await page.locator('.setting-switch input').count()>=3,'Expected 3 live device switches in Settings');
+  await page.locator('.setting-switch input[data-display="theme"]').evaluate(el=>el.click());
+  await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark'||document.documentElement.dataset.theme==='light');
+  await page.locator('.setting-switch input[data-display="masked"]').evaluate(el=>el.click());
+  assert.equal(await page.locator('.amount-lock').getAttribute('aria-pressed'),'true');
+  await page.locator('.setting-switch input[data-display="masked"]').evaluate(el=>el.click());
+  assert.equal(await page.locator('.amount-lock').getAttribute('aria-pressed'),'false');
   await visit(90);
   const padBtns=page.locator('.keypad-grid button');
   assert.equal(await padBtns.count(),12);
