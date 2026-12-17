@@ -2,36 +2,32 @@
 const accountKey='openwalley-sync-email';
 const checkpointKey='openwalley-sync-base';
 const message=document.querySelector('#message');
-const auth=document.querySelector('#auth');
 const session=document.querySelector('#session');
 const conflicts=document.querySelector('#conflict');
+const googleButton=document.getElementById('google-button');
+const googleInfo=document.getElementById('google-info');
 const params = new URLSearchParams(location.search);
 const setupFlow = params.get('setup') === '1';
-const mode = params.get('mode') === 'signup' ? 'signup' : 'login';
-const switchLink = document.getElementById('change-mode');
-const signup = mode === 'signup';
+const verifier = params.get('neon_auth_session_verifier');
+const oauthError = params.get('error');
 if (setupFlow) document.querySelector('main').prepend(document.getElementById('auth-heading'));
-document.getElementById('auth-heading').textContent = signup ? 'Create an account' : 'Sign in & sync';
-document.getElementById('email-submit').textContent = signup ? 'Sign up with email' : 'Sign in with email';
-auth.elements.password.autocomplete = signup ? 'new-password' : 'current-password';
-switchLink.textContent = signup ? 'Already registered? Sign in' : 'Create an account';
-switchLink.href = 'sync.html?mode='+(signup?'login':'signup')+(setupFlow?'&setup=1':'');
+if (verifier || oauthError) {
+  history.replaceState(history.state, '', location.pathname + (setupFlow ? '?setup=1' : ''));
+}
 let signedIn=false;
 let busy=false;
+let googleReady=false;
 let redirectAfterAuth=setupFlow;
-const emailSubmit=document.getElementById('email-submit');
 async function api(endpoint,body){
   try {return await hostedApi(endpoint,{...body,usage:usageChoice.checked});}
   catch(e){if(e.status===401)signedIn=false;throw e;}
 }
 function display(){
-  document.getElementById('consent-row').hidden=!signup||signedIn;
+  document.getElementById('consent-row').hidden=signedIn;
   if(!signedIn)ledgerSync.stop();
-  auth.hidden=signedIn;session.hidden=!signedIn;switchLink.hidden=signedIn;document.getElementById('providers').hidden=signedIn;
-  const linked=localStorage.getItem(accountKey)||'';
-  document.querySelector('#account').textContent=linked;
-  if(!signedIn && linked && !auth.elements.email.value)auth.elements.email.value=linked;
-  emailSubmit.disabled=busy;
+  session.hidden=!signedIn;document.getElementById('providers').hidden=signedIn;
+  document.querySelector('#account').textContent=localStorage.getItem(accountKey)||'';
+  if(googleButton)googleButton.disabled=busy||!googleReady;
 }
 async function sync(){
  if(busy)return;
@@ -63,25 +59,23 @@ async function sync(){
  }catch(e){if(e.status===401)signedIn=false;message.textContent=e.message;}
  finally{busy=false;display();}
 }
-auth.onsubmit=async e=>{
- e.preventDefault();if(busy)return;
- const email=auth.elements.email.value.trim().toLowerCase();
- if(localStorage.getItem(accountKey)&&localStorage.getItem(accountKey)!==email){message.textContent='This browser ledger is linked to a different account.';markInvalid(auth.elements.email);return;}
- busy=true;message.textContent=signup?'Creating account…':'Signing in…';display();
+async function completeGoogle(payload){
+ if(busy)return;
+ busy=true;message.textContent='Signing in with Google…';display();
  try{
-  const res=await api(mode,{email,password:auth.elements.password.value});
-  if (!loadProfile()){localStorage.setItem(profileKey+'-pending','1');redirectAfterAuth=true;}
-  localStorage.removeItem("ow-signed-out");localStorage.setItem(accountKey,res?.email||email);signedIn=true;auth.reset();
- }catch(err){message.textContent=err.message;if(err.message==='Invalid email or password.'){markInvalid(auth.elements.email);markInvalid(auth.elements.password);}}
+  const result=await api('google',{...payload,expectedEmail:localStorage.getItem(accountKey)});
+  if(!loadProfile()){localStorage.setItem(profileKey+'-pending','1');redirectAfterAuth=true;}
+  localStorage.removeItem('ow-signed-out');localStorage.setItem(accountKey,result.email);signedIn=true;
+ }catch(err){message.textContent=err.message;}
  finally{busy=false;display();}
  if(signedIn)await sync();
-};
+}
 document.querySelector('#delete-account').onclick=async()=>{
  if(busy||!confirm('Permanently delete your hosted ledger and sign out every device? Your local records stay on this device.'))return;
  busy=true;display();
  try{
   await api('delete-account',{email:localStorage.getItem(accountKey)});
-  localStorage.removeItem(ledgerSync.prefBase);localStorage.removeItem(accountKey);localStorage.removeItem(checkpointKey);localStorage.removeItem('ow-signed-out');localStorage.removeItem(profileKey+'-pending');signedIn=false;auth.reset();
+  localStorage.removeItem(ledgerSync.prefBase);localStorage.removeItem(accountKey);localStorage.removeItem(checkpointKey);localStorage.removeItem('ow-signed-out');localStorage.removeItem(profileKey+'-pending');signedIn=false;
   conflicts.replaceChildren();ledgerSync.choices.clear();message.textContent='Hosted account deleted.';
  }catch(error){message.textContent=error.message;}finally{busy=false;display();}
 };
@@ -92,36 +86,39 @@ document.querySelector('#logout').onclick=async()=>{
  display();
 };
 async function setupGoogle() {
- const info = document.getElementById('google-info');
  try {
-   const {googleClientId}=await hostedApi('auth-options');
-   if (!googleClientId) { info.textContent='Google sign-in is awaiting configuration. Email is available.'; return; }
+   const {googleClientId,googleOAuth}=await hostedApi('auth-options');
+   if (googleOAuth) {
+     googleReady=true;display();
+     googleButton.onclick=async()=>{
+       if(busy)return;
+       busy=true;message.textContent='Opening Google sign-in…';display();
+       try{
+         const {url}=await api('google-start',{setup:setupFlow});
+         location.assign(url);
+       }catch(err){message.textContent=err.message;busy=false;display();}
+     };
+     return;
+   }
+   if (!googleClientId) { googleInfo.textContent='Google sign-in is awaiting configuration.'; return; }
    const script = document.createElement('script');
    script.src='https://accounts.google.com/gsi/client';
-   script.onerror=()=>{ info.textContent='Google could not load. You can use email.'; };
+   script.onerror=()=>{ googleInfo.textContent='Google could not load. Try again shortly.'; };
    script.onload=()=>{
-     google.accounts.id.initialize({client_id:googleClientId,callback:async ({credential})=>{
-       if (busy) return;
-       busy=true;display();
-       try {
-         const result=await api('google',{credential,mode,expectedEmail:localStorage.getItem(accountKey)});
-         if (!loadProfile()){localStorage.setItem(profileKey+'-pending','1');redirectAfterAuth=true;}
-         localStorage.removeItem("ow-signed-out");localStorage.setItem(accountKey,result.email); signedIn=true;
-       } catch(err) { message.textContent=err.message; }
-       finally { busy=false;display(); }
-       if (signedIn) await sync();
-     }});
+     google.accounts.id.initialize({client_id:googleClientId,callback:({credential})=>completeGoogle({credential})});
      document.getElementById('google-signin').replaceChildren();
-     google.accounts.id.renderButton(document.getElementById('google-signin'),{theme:'outline',size:'large',text:signup?'signup_with':'signin_with'});
+     google.accounts.id.renderButton(document.getElementById('google-signin'),{theme:'outline',size:'large',text:'continue_with'});
    };
    document.head.append(script);
- } catch { info.textContent='Google is unavailable. You can use email when connected.'; }
+ } catch { googleInfo.textContent='Google sign-in is unavailable. Try again when connected.'; }
 }
 if (!window.openWalleyTrial || window.openWalleySyncAvailable===false) {
- document.getElementById('email-fields').disabled=true;
- document.getElementById('google-info').textContent='Google and email signup require a connected trial server.';
+ googleInfo.textContent='Google sign-in requires a connected hosted server.';
  message.textContent='Continue locally to set up your ledger on this device.';
+ display();
 } else {
  display(); setupGoogle();
- if(localStorage.getItem(accountKey) && !localStorage.getItem('ow-signed-out'))sync();
+ if (oauthError) message.textContent='Google sign-in was cancelled or failed. Try again.';
+ else if (verifier) completeGoogle({verifier});
+ else if (localStorage.getItem(accountKey) && !localStorage.getItem('ow-signed-out')) sync();
 }

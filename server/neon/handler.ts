@@ -14,14 +14,12 @@ const origins = new Set([
   "http://localhost:8419",
 ]);
 const managedCookie = "__Secure-neon-auth.session_token";
-const reply = (data, status = 200, cookie?: string) =>
-  Response.json(data, {
-    status,
-    headers: {
-      "Cache-Control": "no-store",
-      ...(cookie ? { "Set-Cookie": cookie } : {}),
-    },
-  });
+const reply = (data, status = 200, cookies?: string | string[]) => {
+  const headers = new Headers({ "Cache-Control": "no-store" });
+  for (const c of Array.isArray(cookies) ? cookies : cookies ? [cookies] : [])
+    headers.append("Set-Cookie", c);
+  return Response.json(data, { status, headers });
+};
 class Problem extends Error {
   constructor(
     readonly status: number,
@@ -30,7 +28,7 @@ class Problem extends Error {
     super(message);
   }
 }
-function auth(path: string, cookie?: string, body?: object) {
+function auth(path: string, cookie?: string, body?: object, rawCookie?: string) {
   return fetch(authBase + path, {
     method: body ? "POST" : "GET",
     redirect: "error",
@@ -38,10 +36,21 @@ function auth(path: string, cookie?: string, body?: object) {
     headers: {
       Origin: new URL(authBase).origin,
       "Content-Type": "application/json",
-      ...(cookie ? { Cookie: managedCookie + "=" + cookie } : {}),
+      ...(rawCookie
+        ? { Cookie: rawCookie }
+        : cookie
+          ? { Cookie: managedCookie + "=" + cookie }
+          : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
+}
+function extractCookie(res: Response, names: string[]) {
+  for (const line of res.headers.getSetCookie()) {
+    const pair = line.split(";")[0];
+    const eq = pair.indexOf("=");
+    if (eq > 0 && names.includes(pair.slice(0, eq))) return pair.slice(eq + 1);
+  }
 }
 function seal(id, revision, records) {
   const iv = randomBytes(12);
@@ -121,6 +130,32 @@ async function usage(db, event) {
     [event],
   );
 }
+async function ensureMember(db, userId: string, lockFirst: boolean, recordUsage: boolean) {
+  // A previous signup may have reached Auth before the ledger transaction committed.
+  if (
+    !(
+      await db.query("SELECT 1 FROM ow_hosted.members WHERE user_id=$1", [
+        userId,
+      ])
+    ).rowCount
+  ) {
+    if (lockFirst) await db.query("SELECT pg_advisory_xact_lock(76401392)");
+    const slot = await db.query(
+      "INSERT INTO ow_hosted.members(user_id,slot) SELECT $1,n FROM generate_series(1,$2::integer) n WHERE NOT EXISTS (SELECT FROM ow_hosted.members m WHERE m.slot=n) ORDER BY n LIMIT 1 ON CONFLICT(user_id) DO NOTHING RETURNING slot",
+      [userId, accountLimit],
+    );
+    if (
+      !slot.rowCount &&
+      !(
+        await db.query("SELECT 1 FROM ow_hosted.members WHERE user_id=$1", [
+          userId,
+        ])
+      ).rowCount
+    )
+      throw new Problem(503, "Hosted signup is full.");
+    if (slot.rowCount && recordUsage) await usage(db, "signup");
+  }
+}
 async function credentials(db, path, input, cookieAttrs) {
   const email = String(input.email || "")
     .trim()
@@ -163,48 +198,99 @@ async function credentials(db, path, input, cookieAttrs) {
           : "Invalid email or password.",
     );
   const { user } = await upstream.json();
-  const cookie = upstream.headers
-    .getSetCookie()
-    .find((c) => c.startsWith(managedCookie + "="))
-    ?.split(";")[0]
-    .slice(managedCookie.length + 1);
+  const cookie = extractCookie(upstream, [managedCookie]);
   if (!cookie || !user?.id)
     throw new Problem(403, "Verify your email and sign in.");
-  // A previous signup may have reached Auth before the ledger transaction committed.
-  if (
-    !(
-      await db.query("SELECT 1 FROM ow_hosted.members WHERE user_id=$1", [
-        user.id,
-      ])
-    ).rowCount
-  ) {
-    if (!signup) await db.query("SELECT pg_advisory_xact_lock(76401392)");
-    const slot = await db.query(
-      "INSERT INTO ow_hosted.members(user_id,slot) SELECT $1,n FROM generate_series(1,$2::integer) n WHERE NOT EXISTS (SELECT FROM ow_hosted.members m WHERE m.slot=n) ORDER BY n LIMIT 1 ON CONFLICT(user_id) DO NOTHING RETURNING slot",
-      [user.id, accountLimit],
-    );
-    if (
-      !slot.rowCount &&
-      !(
-        await db.query("SELECT 1 FROM ow_hosted.members WHERE user_id=$1", [
-          user.id,
-        ])
-      ).rowCount
-    )
-      throw new Problem(503, "Hosted signup is full.");
-    if (slot.rowCount && input.usage === true) await usage(db, "signup");
-  }
+  await ensureMember(db, user.id, !signup, input.usage === true);
   return reply(
     { email: user.email },
     200,
     "ow_session=" + cookie + cookieAttrs + "; Max-Age=604800",
   );
 }
+async function googleStart(origin: string, input, cookieAttrs: string) {
+  const callbackURL = origin + "/sync.html" + (input.setup === true ? "?setup=1" : "");
+  const upstream = await auth("/sign-in/social", undefined, {
+    provider: "google",
+    callbackURL,
+  });
+  if (!upstream.ok)
+    throw new Problem(
+      upstream.status === 429 ? 429 : 503,
+      upstream.status === 429
+        ? "Try again shortly."
+        : "Google sign-in is unavailable right now.",
+    );
+  const { url } = await upstream.json();
+  const challenge = extractCookie(upstream, [
+    "__Secure-neon-auth.session_challenge",
+    "__Secure-neon-auth.session_challange",
+  ]);
+  if (
+    !challenge ||
+    typeof url !== "string" ||
+    new URL(url).origin !== new URL(authBase).origin
+  )
+    throw new Problem(503, "Google sign-in is unavailable right now.");
+  const secure = cookieAttrs.includes("; Secure") ? "; Secure" : "";
+  return reply(
+    { url },
+    200,
+    "ow_oauth_challenge=" +
+      challenge +
+      "; Path=/api; HttpOnly; SameSite=Strict" +
+      secure +
+      "; Max-Age=600",
+  );
+}
+async function googleAuth(db, req: Request, input, cookieAttrs: string) {
+  const verifier = typeof input.verifier === "string" ? input.verifier.trim() : "";
+  if (!verifier || verifier.length > 2048)
+    throw new Problem(400, "Invalid Google sign-in response.");
+  const challenge = req.headers
+    .get("Cookie")
+    ?.match(/(?:^|;\s*)ow_oauth_challenge=([^;]+)/)?.[1];
+  if (!challenge) throw new Problem(400, "Google sign-in expired. Try again.");
+  const secure = cookieAttrs.includes("; Secure") ? "; Secure" : "";
+  const clearChallenge =
+    "ow_oauth_challenge=; Path=/api; HttpOnly; SameSite=Strict" +
+    secure +
+    "; Max-Age=0";
+  const upstream = await auth(
+    "/get-session?disableCookieCache=true&neon_auth_session_verifier=" +
+      encodeURIComponent(verifier),
+    undefined,
+    undefined,
+    "__Secure-neon-auth.session_challenge=" +
+      challenge +
+      "; __Secure-neon-auth.session_challange=" +
+      challenge,
+  );
+  if (!upstream.ok)
+    throw new Problem(401, "Google sign-in failed. Try again.");
+  const { user } = await upstream.json();
+  const cookie = extractCookie(upstream, [managedCookie]);
+  if (!cookie || !user?.id || !user?.email)
+    throw new Problem(401, "Google sign-in failed. Try again.");
+  if (
+    typeof input.expectedEmail === "string" &&
+    input.expectedEmail &&
+    input.expectedEmail !== user.email
+  ) {
+    await auth("/sign-out", cookie, {}).catch(() => {});
+    throw new Problem(409, "This device ledger belongs to another account.");
+  }
+  await ensureMember(db, user.id, true, input.usage === true);
+  return reply({ email: user.email }, 200, [
+    "ow_session=" + cookie + cookieAttrs + "; Max-Age=604800",
+    clearChallenge,
+  ]);
+}
 async function handle(req: Request) {
   const route = new URL(req.url).pathname;
   if (route === "/api/rates" && req.method === "GET") return exchangeRates(pool);
   if (route === "/api/auth-options" && req.method === "GET")
-    return reply({ googleClientId: "", realtime: true, accountLimit });
+    return reply({ googleClientId: "", googleOAuth: true, realtime: true, accountLimit });
   if (!route.startsWith("/api/") || req.method !== "POST")
     return reply({ error: "Unknown route." }, 404);
   const origin = req.headers.get("Origin") || "";
@@ -239,12 +325,13 @@ async function handle(req: Request) {
   const attrs =
     "; Path=/; HttpOnly; SameSite=Strict" +
     (origin.startsWith("https:") ? "; Secure" : "");
+  if (path === "google-start") return await googleStart(origin, input, attrs);
   const cookie = req.headers
     .get("Cookie")
     ?.match(/(?:^|;\s*)ow_session=([^;]+)/)?.[1];
   const cleared = "ow_session=" + attrs + "; Max-Age=0";
   let user;
-  if (!["signup", "login"].includes(path)) {
+  if (!["signup", "login", "google"].includes(path)) {
     if (!cookie) throw new Problem(401, "Sign in to sync.");
     if (path === "logout") {
       const result = await auth("/sign-out", cookie, {});
@@ -261,7 +348,11 @@ async function handle(req: Request) {
   try {
     await db.query("BEGIN");
     let result;
-    if (!user) result = await credentials(db, path, input, attrs);
+    if (!user)
+      result =
+        path === "google"
+          ? await googleAuth(db, req, input, attrs)
+          : await credentials(db, path, input, attrs);
     else {
       const id = user.id;
       const member = await db.query(
