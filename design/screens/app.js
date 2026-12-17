@@ -561,13 +561,13 @@ function settingsScreen(surface) {
  devGroup.append(node('h2','This device'),node('p','Preferences stored only in this browser.','settings-sub'));
  const switchPanel=node('div','','settings-panel');
 
- const darkSwitch=settingSwitch('Dark mode','Use dark charcoal canvas instead of light paper',input=>{
+ const darkSwitch=settingSwitch('Dark mode','Use dark charcoal canvas',input=>{
   input.dataset.display='theme';
  });
- const maskSwitch=settingSwitch('Hide amounts',displayPreferences.masked?'Balances masked across screens':'Show ledger amounts in plain figures',input=>{
+ const maskSwitch=settingSwitch('Hide amounts',displayPreferences.masked?'Balances masked with ****':'Show plain amounts',input=>{
   input.dataset.display='masked';
   input.addEventListener('change',()=>{
-   maskSwitch.sub.textContent=input.checked?'Balances masked across screens':'Show ledger amounts in plain figures';
+   maskSwitch.sub.textContent=input.checked?'Balances masked with ****':'Show plain amounts';
   });
  });
  const soundStatus=node('p','','settings-live-status');
@@ -577,13 +577,16 @@ function settingsScreen(surface) {
  },'settings-inline-action');
  previewSound.hidden=!soundOn;
 
- const soundSwitch=settingSwitch('Desktop save sound',soundChannel?'Quiet chime when saving records':'Available on desktop browsers',input=>{
+ const soundRow=settingRow('Sound',soundOn?'On':soundChannel?'Off':'Desktop only','feedback-settings.html');
+ const soundSwitch=settingSwitch('Desktop save sound',soundChannel?'Chime when saving records':'Desktop browsers only',input=>{
   input.checked=soundOn;
   input.disabled=!soundChannel;
   input.onchange=()=>{
    deviceFeedback.configure('sound',input.checked);
    const on=Boolean(soundChannel && deviceFeedback.preferences().sound);
    previewSound.hidden=!on;
+   const badge=soundRow.querySelector('.setting-badge');
+   if(badge)badge.textContent=on?'On':soundChannel?'Off':'Desktop only';
    if(!on)soundStatus.textContent='';
   };
  });
@@ -627,7 +630,7 @@ function settingsScreen(surface) {
   settingRow('Backup and recovery','.owbak archive',193),
   settingRow('Personal data & privacy','Device storage',61),
   settingRow('Notifications','Alerts & reminders',58),
-  settingRow('Sound',soundOn?'On':soundChannel?'Off':'Desktop only','feedback-settings.html'),
+  soundRow,
   settingRow('Advanced settings','Format & cycles',60)
  ]);
 
