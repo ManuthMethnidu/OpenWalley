@@ -24,10 +24,17 @@ async function api(endpoint,body){
 }
 function display(){
   document.getElementById('consent-row').hidden=signedIn;
+  const localContinue=document.getElementById('local-continue');
+  if(localContinue)localContinue.hidden=signedIn;
   if(!signedIn)ledgerSync.stop();
   session.hidden=!signedIn;document.getElementById('providers').hidden=signedIn;
   document.querySelector('#account').textContent=localStorage.getItem(accountKey)||'';
   if(googleButton)googleButton.disabled=busy||!googleReady;
+}
+function formatMoney(cents,unit){
+  const amount=Number(cents||0)/100;
+  const formatted=amount.toLocaleString('en-GB',{minimumFractionDigits:cents%100?2:0,maximumFractionDigits:2});
+  return formatted+' '+unit;
 }
 async function sync(){
  if(busy)return;
@@ -40,9 +47,20 @@ async function sync(){
   const unit=result.currency||currencyCode;
   for(const conflict of result.conflicts){
     const block=document.createElement('section');
+    block.className='conflict-card';
+    const heading=document.createElement('p');
+    heading.className='conflict-title';
+    heading.textContent='Conflicting edit';
+    block.append(heading);
     for(const [label,value] of [['This device',conflict.local],['Other device',conflict.remote]]){
       const button=document.createElement('button');
-      button.textContent=label+' · '+(value?value.title+' · '+(value.cents/100)+' '+unit:'Deleted');
+      button.type='button';
+      button.className='conflict-option';
+      const side=document.createElement('span');
+      side.textContent=label+(value?' · '+value.title:'');
+      const detail=document.createElement('strong');
+      detail.textContent=value?formatMoney(value.cents,unit):'Deleted';
+      button.append(side,detail);
       button.onclick=()=>{ledgerSync.choices.set(conflict.id,{...conflict,value});sync();};
       block.append(button);
     }
@@ -118,7 +136,13 @@ if (!window.openWalleyTrial || window.openWalleySyncAvailable===false) {
  display();
 } else {
  display(); setupGoogle();
- if (oauthError) message.textContent='Google sign-in was cancelled or failed. Try again.';
+ const oauthMessages={
+  access_denied:'Google sign-in was cancelled. Try again when ready.',
+  account_not_linked:'Could not link Google to an existing account with that email. Try again or contact support.',
+  unable_to_link_account:'Could not link Google sign-in right now. Try again shortly.',
+  invalid_callback:'Sign-in session expired before returning from Google. Try again.'
+ };
+ if (oauthError) message.textContent=oauthMessages[oauthError]||('Google sign-in could not be completed ('+oauthError.replaceAll('_',' ')+'). Try again.');
  else if (verifier) completeGoogle({verifier});
  else if (localStorage.getItem(accountKey) && !localStorage.getItem('ow-signed-out')) sync();
 }

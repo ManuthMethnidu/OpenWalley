@@ -294,6 +294,25 @@ try {
     }
     console.log(ids.length+' routes rendered at '+width+'px.');
   }
+  await visit(194);
+  const star=page.locator('a.about-cta');
+  assert.equal(await star.getAttribute('href'),'https://github.com/ManuthMethnidu/OpenWalley');
+  assert.match(await star.textContent(),/Star on GitHub/);
+  assert.ok((await star.boundingBox()).height>=44,'Star CTA tap target height < 44px');
+  await visit(74);
+  await page.fill('input[name="Card number"]','1234567890');
+  const itfPng=await page.locator('[data-code] > div').screenshot();
+  await visit(75);
+  await page.fill('input[name="Card number"]','https://openwalley.mteck.tech/card/99');
+  const qrPng=await page.locator('[data-code] img').screenshot();
+  await visit(73);
+  await page.locator('.scan-pick input[type=file]').setInputFiles({name:'itf.png',mimeType:'image/png',buffer:itfPng});
+  await page.waitForFunction(()=>location.hash==='#74');
+  assert.equal(await page.inputValue('input[name="Card number"]'),'1234567890');
+  await visit(73);
+  await page.locator('.scan-pick input[type=file]').setInputFiles({name:'qr.png',mimeType:'image/png',buffer:qrPng});
+  await page.waitForFunction(()=>location.hash==='#75');
+  assert.equal(await page.inputValue('input[name="Card number"]'),'https://openwalley.mteck.tech/card/99');
   await visit(3);
   await click('Savings');
   await click('Edit opening balance');

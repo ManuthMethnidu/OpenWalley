@@ -3,9 +3,11 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="brand/app-icon.svg"><link rel="apple-touch-icon" href="brand/touch-icon.png"><link rel="stylesheet" href="home.css?v=10">
 
 </head><body><header><div class="mast"><strong class="identity setup-brand">OpenWalley</strong><h1 id="auth-heading">Account &amp; sync</h1><div class="mast-actions"><a href="index.html">My ledger</a><a class="menu-entry hamburger" href="screens.html#menu" aria-label="Open menu"><span aria-hidden="true"></span></a></div></div></header>
-<main style="display:block;max-width:620px"><p>The first 5,000 accounts can sync records, currency and account names in real time. Receipts and plans stay on this device. Local use is unlimited.</p>
-<label id="consent-row" class="quick-option"><input id="usage" type="checkbox"> Allow anonymous usage counts (optional)</label><a href="cookies.html">Cookies and privacy</a><section id="providers"><div id="google-signin"><button type="button" id="google-button" class="primary" disabled>Continue with Google</button></div><p id="google-info" class="note"></p></section>
-<p><a href="index.html?setup=profile">Continue locally</a></p>
-<section id="session" hidden><p id="account"></p><button class="primary" id="sync">Sync now</button><button id="logout">Sign out on this device</button><button id="delete-account">Delete hosted account</button></section>
-<div id="conflict"></div><p role="status" id="message"></p></main>
+<main class="sync-main"><p class="sync-lead">The first 5,000 accounts can sync records, currency and account names in real time. Receipts and plans stay on this device. Local use is unlimited.</p>
+<label id="consent-row" class="quick-option"><input id="usage" type="checkbox"> Allow anonymous usage counts (optional)</label>
+<section id="providers" class="sync-providers"><div id="google-signin"><button type="button" id="google-button" class="primary" disabled>Continue with Google</button></div><p id="google-info" class="note"></p></section>
+<p id="local-continue"><a href="index.html?setup=profile">Continue locally</a></p>
+<section id="session" class="sync-session" hidden><div class="sync-account-card"><span class="sync-label">Signed in account</span><strong id="account"></strong></div><div class="sync-actions"><button type="button" class="primary" id="sync">Sync now</button><button type="button" class="secondary" id="logout">Sign out on this device</button></div><div class="sync-danger"><button type="button" class="secondary danger-button" id="delete-account">Delete hosted account</button></div></section>
+<div id="conflict" class="sync-conflicts"></div><p role="status" id="message" class="sync-status"></p></main>
+<footer><a href="cookies.html">Cookies and privacy</a> <a href="system.html">Design system</a> <a href="screens.html#194">About</a></footer>
 <script src="device-feedback.js?v=4"></script><script src="theme.js?v=9"></script><script src="trial-config.js"></script><script src="ledger-data.js?v=6"></script><script src="hosted-api.js"></script><script src="ledger-sync.js"></script><script src="consent.js"></script><script src="sync.js?v=6"></script></body></html>

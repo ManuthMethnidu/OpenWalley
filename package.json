@@ -6,6 +6,7 @@
     "build:mobile": "node scripts/build-mobile.mjs",
     "sync:android": "npm run build:mobile && cap sync android",
     "build:ledger": "esbuild scripts/ledger-ui.js --bundle --format=iife --global-name=ledgerUI --minify --outfile=design/screens/vendor/ledger-ui.js",
+    "build:scanner": "esbuild scripts/barcode-scanner.js --bundle --format=iife --global-name=barcodeScanner --minify --outfile=design/screens/vendor/barcode-scanner.js",
     "dev": "python3 scripts/dev.py",
     "sync:ios": "npm run build:mobile && cap sync ios",
     "build": "node --env-file-if-exists=.env.local scripts/build-vercel.mjs",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3",
+    "@zxing/library": "^0.23.0",
     "esbuild": "0.28.2",
     "playwright": "^1.66.0"
   },

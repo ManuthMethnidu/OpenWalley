@@ -20,6 +20,7 @@ const menuLinks = [link('Home','home.html'),link('Records','home.html#records'),
 const settingsLinks = [link('User profile',2),link('Accounts',3),link('Categories',5),link('Labels',27),link('Templates',40),link('Filters',45),link('Automatic rules',47),link('Currencies',56),link('Notifications',58),link('Security',59),link('Advanced settings',60),link('Personal data & privacy',61)];
 settingsLinks.splice(1,0,link('Backup and recovery',193));
 page(193,'Backup and recovery');
+page(194,'About OpenWalley');
 listPage(1,'Settings',settingsLinks);
 formPage(2,'User profile',deviceProfile ? [field('Name',deviceProfile.name),amount('Age',deviceProfile.age||'')] : [field('First name'),field('Last name'),field('Email')],1);
 listPage(3,'Accounts',[link('Cash',29)],{collection:'accounts',actions:[action('Add account',4)]});
@@ -71,7 +72,7 @@ page(68,'Imports',{hero:'Import records',copy:'Choose a local file for an import
 listPage(70,'Currency rates',['USD · 333.54','GBP · 437.03','EUR · 365.34'].map(t=>link('LKR / '+t,71)),{copy:'Reference rates'});
 formPage(71,'Select pair',[choice('Pair',['LKR / USD','LKR / EUR','LKR / GBP','USD / EUR'])],70);
 page(72,'Loyalty cards',{hero:'Keep your cards together',icon:'card',actions:[action('Add card',73)],collectionView:'loyalty'});
-page(73,'Scan loyalty card',{visual:'scanner',copy:'Place the barcode inside the frame or enter its number.',actions:[action('Enter manually',74)]});
+page(73,'Scan loyalty card',{visual:'scanner',copy:'Scan with your camera, choose a photo, or enter card details manually.',actions:[action('Enter barcode',74),action('Enter QR code',75)]});
 for(const id of [74,75])formPage(id,'New loyalty card',[field('Card name'),field('Card number',id===74?'1234567890':'https://example.com/card'),field('Note')],72,{visual:id===74?'barcode':'qr',collection:'loyalty',variant:id===74?'Barcode':'QR code'});
 page(76,'Warranties',{hero:'Keep your warranties together',icon:'warranty',actions:[action('Add warranty',77)],collectionView:'warranties'});
 formPage(77,'Add warranty',[nameField(''),choice('Term',['12 months','24 months']),date('Purchase date')],76,{collection:'warranties'});
@@ -193,7 +194,7 @@ screens.get(106).actions=[action('Forgive debt',97),action('Edit debt',101),acti
 screens.get(98).sections=screens.get(96).sections;
 screens.get(162).sections=[section('Frequently used',[link('Groceries','home.html#pick-category'),link('Restaurants','home.html#pick-category')]),section('All categories',categoryLinks)];
 screens.get(181).sections=[section('Social profiles',['Facebook','Instagram','LinkedIn','X'].map(n=>link(n,'#social')))];
-screens.get(1).sections=[section('Account',[link('User profile',2)]),section('General',settingsLinks.slice(1,8)),section('Preferences',[link('Home quick links','quick-settings.html'),link('Sound','feedback-settings.html'),...settingsLinks.slice(8)])];
+screens.get(1).sections=[section('Account',[link('User profile',2)]),section('General',settingsLinks.slice(1,8)),section('Preferences',[link('Home quick links','quick-settings.html'),link('Sound','feedback-settings.html'),...settingsLinks.slice(8),link('About OpenWalley',194)])];
 
 if(window.openWalleyTrial){
  const gate=screens.get(191);

@@ -270,3 +270,27 @@ body:has(dialog[open]) #quick-add{visibility:hidden}
 .accounts>div>a{display:block;text-decoration:none;color:inherit}
 #ledger-period{padding:10px;background:var(--surface);color:inherit;border:1px solid var(--rule);border-radius:var(--radius);margin:6px}
 #surface .metric strong,.group-day{overflow-wrap:anywhere;white-space:normal}
+.sync-main{display:block;max-width:600px}
+.sync-lead{max-width:56ch;line-height:1.55;margin:0 0 14px;text-wrap:pretty}
+.sync-providers{margin:16px 0 8px}
+.sync-providers .note:empty{display:none}
+.sync-session{display:grid;gap:16px;margin:18px 0}
+.sync-account-card{display:grid;gap:4px;padding:14px 16px;background:var(--surface);border:1px solid var(--card-edge);border-radius:var(--radius)}
+.sync-label{font-size:13px;color:var(--quiet)}
+.sync-account-card strong{font-size:16px;overflow-wrap:anywhere}
+.sync-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sync-actions button{min-height:var(--tap);padding-inline:18px;width:auto}
+.sync-actions .primary{flex:1 1 150px}
+.sync-actions .secondary{flex:1 1 190px}
+.secondary:hover,.conflict-option:hover{background:var(--surface);text-decoration:none}
+.sync-danger{padding-top:14px;border-top:1px solid var(--rule)}
+.danger-button{color:#b42318;border-color:color-mix(in srgb,#b42318 45%,var(--field-edge))}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .danger-button{color:#f97066}}
+:root[data-theme=dark] .danger-button{color:#f97066}
+.sync-conflicts{display:grid;gap:12px;margin:18px 0}
+.sync-conflicts:empty{display:none}
+.conflict-card{display:grid;gap:8px;padding:14px;background:var(--surface);border:1px solid var(--card-edge);border-radius:var(--radius)}
+.conflict-title{margin:0 0 2px;font-size:13px;color:var(--quiet)}
+.conflict-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:var(--tap);padding:10px 14px;background:var(--page);border:1px solid var(--card-edge);border-radius:var(--control-radius);text-align:left}
+.conflict-option strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sync-status{min-height:1.4em;color:var(--quiet);line-height:1.5}

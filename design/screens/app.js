@@ -7,7 +7,7 @@ const storeKey = 'openwalley-screen-prototype-v1';
 let state;
 try { state = JSON.parse(localStorage.getItem(storeKey)) || {}; } catch { state = {}; }
 state.forms ||= {}; state.collections ||= {}; state.items ||= {};
-let current, pendingMessage = '', lastList = state.lastList || 'Weekly shop';
+let current, pendingMessage = '', stopScanner = null, lastList = state.lastList || 'Weekly shop';
 const drafts = new Map();
 const number = n => Number(n).toLocaleString('en-GB',{maximumFractionDigits:2});
 const displayAmount = value => displayPreferences.masked ? maskAmount() : number(value);
@@ -52,7 +52,8 @@ const symbols={
  warranty:'M12 2l8 4v6c0 5-4 8-8 10-4-2-8-5-8-10V6z M8 12l3 3 5-6',
  budget:'M4 3h16v18H4z M7 7h10 M7 12h3 M13 12h4 M7 16h3 M13 16h4',
  group:'M10 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M2 20v-3a5 5 0 0 1 10 0v3 M15 4a3 3 0 0 1 0 6 M16 13a5 5 0 0 1 5 5v2',
- import:'M12 2v13 M7 10l5 5 5-5 M3 16v5h18v-5'
+ import:'M12 2v13 M7 10l5 5 5-5 M3 16v5h18v-5',
+ info:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 11v5 M12 7.5h.01'
 };
 function icon(name) {
  const el=categoryIcon(name==='basket'?'Groceries':'Other');
@@ -129,7 +130,7 @@ const menuGroups=[
  ['Ledger',[['Home','home.html','wallet'],['Records','home.html#records','budget'],['Accounts',3,'bank'],['Statistics',127,'chart']]],
  ['Planning',[['Budgets',114,'budget'],['Planned payments',118,'clock'],['Goals',85,'goal'],['Debts',96,'bank'],['Investments',30,'chart']]],
  ['Tools',[['Shopping lists',78,'basket'],['Warranties',76,'warranty'],['Loyalty cards',72,'card'],['Currency rates',70,'chart'],['Imports',68,'import'],['Exports',67,'import']]],
- ['Preferences',[['Settings',1,'rules'],['Notifications',167,'clock'],['Replay onboarding','index.html?tour=1','wallet']]]
+ ['Preferences',[['Settings',1,'rules'],['Notifications',167,'clock'],['Replay onboarding','index.html?tour=1','wallet'],['About OpenWalley',194,'info']]]
 ];
 function displayControls() {
  const group=node('fieldset','','display-controls');
@@ -148,7 +149,7 @@ function menu() {
 }
 const parentRoute = id => {
  if(id===192)return 30;
- if(id===193)return 1;
+ if(id===193||id===194)return 1;
  if([2,3,5,27,40,45,47,56,58,59,60,61].includes(id))return 1;
  if(id>=6&&id<=26)return id===10?7:id===26?25:5;
  if(id>=28&&id<=39)return id===28||id===39?27:3;
@@ -278,6 +279,11 @@ function drawCollections(c) {
  for(const item of entries){surface.append(row(item.title,0,()=>{
   if(key==='shopping'){lastList=item.title;go(81);return;}
   const rows=Object.entries(item.fields||{}).filter(([,v])=>v!=='' && v!==false).map(([k,v])=>{const line=node('div','','datum');line.append(node('span',k),node('strong',displayPreferences.masked && /amount|price|balance|saved already/i.test(k) ? maskAmount() : String(v)));return line;});
+  if(key==='loyalty'&&item.fields?.['Card number']){
+    const preview=node('div','','loyalty-sheet-code');
+    drawCode(preview,item.screen===75||!/^\d+$/.test(String(item.fields['Card number'])),item.fields['Card number']);
+    rows.unshift(preview);
+  }
   if(item.screen){
     rows.push(button('Edit',()=>{
      state.editingItem={collection:key,title:item.title};drafts.set(item.screen,{...item.fields});sheet.close();go(item.screen);
@@ -295,39 +301,189 @@ function shopping(c) {
  refresh();const f=node('form'),name=node('input'),price=node('input');name.required=true;price.type='number';price.min='0';price.step='0.01';const l=node('label','Item name'),p=node('label','Price in '+currencyCode);l.append(name);p.append(price);const add=node('button','Add item','primary');f.append(l,p,add);
  f.onsubmit=e=>{e.preventDefault();if(!name.value.trim())return;list.push({name:name.value.trim(),price:Number(price.value),done:false});persist();f.reset();refresh();};surface.append(f);
 }
-function barcode(c,value) {
- const view=document.querySelector('[data-code]');if(!view)return;view.replaceChildren();
- if(c.id===75||/^[a-z]+:\/\//i.test(value||'')){
-  if(!value){view.append(node('p','Enter a card URL.'));return;}
+function drawCode(view,asQr,value) {
+ view.replaceChildren();
+ if(asQr||/^[a-z]+:\/\//i.test(value||'')){
+  if(!value){view.append(node('p','Enter a card URL or ID.'));return;}
   try {
    const qr=qrcode(0,'M');qr.addData(String(value));qr.make();
-   const img=node('img');img.src=qr.createDataURL(5,20);img.alt='QR code for the entered card number';view.append(img);
+   const img=node('img');img.src=qr.createDataURL(5,20);img.alt='QR code for '+value;view.append(img);
   }catch{view.append(node('p','This value is too long to encode.'));}
+  return;
  }
- else{const digits=String(value||'').replace(/\D/g,'');if(!digits){view.append(node('p','Enter a numeric card number.'));return;}
+ const digits=String(value||'').replace(/\D/g,'');if(!digits){view.append(node('p','Enter a numeric card number.'));return;}
  // Interleaved 2 of 5 encodes alternating bar and space widths for each digit pair.
  const patterns=['00110','10001','01001','11000','00101','10100','01100','00011','10010','01010'];
  const data=digits.length%2?'0'+digits:digits;const widths=[1,1,1,1];
  for(let i=0;i<data.length;i+=2)for(let j=0;j<5;j++){widths.push(patterns[data[i]][j]==='1'?3:1,patterns[data[i+1]][j]==='1'?3:1);}
  widths.push(3,1,1);
- const wrapper=node('div');wrapper.style.cssText='display:flex;height:68px;background:white;padding:5px 12px';
- widths.forEach((w,i)=>{const bar=node('i');bar.style.flex=w;bar.style.background=i%2?'white':'black';wrapper.append(bar);});view.append(wrapper,node('small',data));}
+ const wrapper=node('div');wrapper.style.cssText='display:flex;height:68px;max-width:420px;margin-inline:auto;background:#fff;padding:8px 28px;border-radius:4px';
+ widths.forEach((w,i)=>{const bar=node('i');bar.style.flex=w;bar.style.background=i%2?'#fff':'#111';wrapper.append(bar);});
+ view.append(wrapper,node('small',data));
+}
+function barcode(c,value) {
+ const view=document.querySelector('[data-code]');if(!view)return;
+ drawCode(view,c.id===75,value);
+}
+async function decodeCode(source,options) {
+ if(window.barcodeScanner?.decode){
+  const hit=window.barcodeScanner.decode(source,options);
+  if(hit)return hit;
+ }
+ if('BarcodeDetector' in window){
+  try{
+   const codes=await new BarcodeDetector().detect(source);
+   if(codes[0]?.rawValue)return {text:codes[0].rawValue,format:codes[0].format||''};
+  }catch{}
+ }
+ return null;
+}
+function loadImageSource(file) {
+ if(typeof createImageBitmap==='function'){
+  return createImageBitmap(file).then(bitmap=>({source:bitmap,cleanup:()=>bitmap.close()}));
+ }
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file);const img=new Image();
+  img.onload=()=>resolve({source:img,cleanup:()=>URL.revokeObjectURL(url)});
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Invalid image'));};
+  img.src=url;
+ });
+}
+function handleDecoded(result) {
+ const value=String(result?.text||'').trim();if(!value)return false;
+ const isMatrix=['QR_CODE','qr_code','DATA_MATRIX','data_matrix','AZTEC','aztec'].includes(result.format);
+ const next=(isMatrix||!/^\d+$/.test(value))?75:74;
+ stopScanner?.();stopScanner=null;
+ drafts.set(next,{'Card name':'','Card number':value,'Note':''});
+ pendingMessage='Code detected.';
+ go(next);
+ return true;
+}
+function mountScanner(el) {
+ el.classList.add('scan');
+ const stage=node('div','','scan-stage');
+ const video=node('video');video.playsInline=true;video.muted=true;video.hidden=true;
+ const reticle=node('span','','scan-reticle');reticle.hidden=true;reticle.setAttribute('aria-hidden','true');
+ const hint=node('p',navigator.mediaDevices?.getUserMedia?'Start the camera to scan live, or choose a barcode or QR image from this device.':'Choose a barcode or QR image from this device to scan.','scan-hint');
+ stage.append(video,reticle,hint);
+
+ const controls=node('div','','scan-actions');
+ let stream=null,timer=0,active=false,decodingFrame=false;
+ const camBtn=button('Start camera',null,'primary');
+ function stopCamera(){
+  active=false;
+  if(timer){clearTimeout(timer);timer=0;}
+  if(stream){for(const t of stream.getTracks())t.stop();stream=null;}
+  video.srcObject=null;video.hidden=true;reticle.hidden=true;hint.hidden=false;
+  stage.classList.remove('live');camBtn.textContent='Start camera';
+ }
+ stopScanner=stopCamera;
+
+ if(!navigator.mediaDevices?.getUserMedia){camBtn.hidden=true;}
+ camBtn.onclick=async()=>{
+  if(active){stopCamera();byId('feedback').textContent='Camera stopped.';return;}
+  if(!navigator.mediaDevices?.getUserMedia){
+   byId('feedback').textContent='Live camera access requires HTTPS or a supported browser. Choose Scan a photo.';return;
+  }
+  byId('feedback').textContent='Requesting camera access…';
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+   if(!stage.isConnected){stopCamera();return;}
+   active=true;video.srcObject=stream;video.hidden=false;reticle.hidden=false;hint.hidden=true;
+   stage.classList.add('live');camBtn.textContent='Stop camera';
+   await video.play();
+   byId('feedback').textContent='Camera ready. Center the barcode or QR code in the frame.';
+   const tick=async()=>{
+    if(!active||!video.isConnected)return;
+    if(!decodingFrame&&video.readyState>=2&&video.videoWidth>0){
+     decodingFrame=true;
+     try{
+      const hit=await decodeCode(video,{tryHarder:false,pad:0,maxDim:720});
+      if(active&&hit&&handleDecoded(hit))return;
+     }finally{decodingFrame=false;}
+    }
+    if(active)timer=setTimeout(tick,180);
+   };
+   timer=setTimeout(tick,180);
+  }catch(err){
+   stopCamera();
+   const denied=err?.name==='NotAllowedError'||err?.name==='SecurityError';
+   byId('feedback').textContent=denied
+    ?'Camera permission was denied. Allow access in your browser or choose Scan a photo.'
+    :'No usable camera was found. Choose Scan a photo to decode an image.';
+  }
+ };
+
+ const image=node('input');image.type='file';image.accept='image/*';image.setAttribute('capture','environment');
+ const pick=node('label','Scan a photo','scan-pick');pick.append(image);
+ image.onchange=async()=>{
+  const file=image.files[0];image.value='';if(!file)return;
+  byId('feedback').textContent='Scanning photo…';
+  try{
+   const loaded=await loadImageSource(file);
+   try{
+    const hit=await decodeCode(loaded.source,{tryHarder:true,pad:16,maxDim:1400});
+    if(!hit||!handleDecoded(hit)){
+     byId('feedback').textContent='No barcode or QR code found in this photo. Try a clearer image or enter the number manually.';
+    }
+   }finally{loaded.cleanup();}
+  }catch{
+   byId('feedback').textContent='Could not read this image. Try another photo or enter the number manually.';
+  }
+ };
+
+ controls.append(camBtn,pick);
+ el.append(stage,controls);
+}
+function aboutScreen(surface) {
+ const repo='https://github.com/ManuthMethnidu/OpenWalley';
+ const hero=node('section','','about-hero');
+ hero.append(node('strong','OpenWalley','identity about-brand'),
+  node('p','A local-first personal finance ledger built to keep your accounts, budgets, and records fast and readable offline, with optional encrypted sync when you want it.','about-lead'));
+
+ const starCard=node('section','','about-star');
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
+ svg.setAttribute('stroke-width','2');svg.setAttribute('stroke-linejoin','round');
+ const starPath=document.createElementNS('http://www.w3.org/2000/svg','path');
+ starPath.setAttribute('d','M12 2.5 14.95 8.5 21.5 9.45 16.75 14.1 17.85 20.65 12 17.55 6.15 20.65 7.25 14.1 2.5 9.45 9.05 8.5Z');
+ svg.append(starPath);
+
+ const starCta=node('a','','primary-link about-cta');
+ starCta.href=repo;starCta.target='_blank';starCta.rel='noopener noreferrer';
+ starCta.append(svg,node('span','Star on GitHub'));
+
+ const issueCta=node('a','Report an issue','about-secondary');
+ issueCta.href=repo+'/issues';issueCta.target='_blank';issueCta.rel='noopener noreferrer';
+
+ const actions=node('div','','about-actions');
+ actions.append(starCta,issueCta);
+ starCard.append(node('h2','Star OpenWalley on GitHub'),
+  node('p','OpenWalley is open-source software released under AGPL-3.0. If it helps you stay on top of your money, leaving a star on GitHub helps others find the project.'),
+  actions);
+
+ const specs=node('section','','about-specs');
+ const repoLink=node('a','ManuthMethnidu/OpenWalley');repoLink.href=repo;repoLink.target='_blank';repoLink.rel='noopener noreferrer';
+ const specRows=[['Repository',repoLink],['License','AGPL-3.0-only'],['Storage','On this device (optional hosted sync)']];
+ for(const [k,v] of specRows){
+  const line=node('div','','datum');
+  line.append(node('span',k),typeof v==='string'?node('strong',v):v);
+  specs.append(line);
+ }
+
+ const links=node('section','','section-links');
+ links.append(node('h2','Project links'),row('Design system','system.html'),row('Cookies and privacy','cookies.html'),row('Backup and recovery',193));
+ if(window.openWalleySyncAvailable!==false)links.append(row('Account & sync','sync.html'));
+
+ surface.append(hero,starCard,specs,links);
 }
 function visuals(c) {
- const el=node('div','','visual');if(c.visual==='scanner'){el.classList.add('scan');el.append(node('span','Barcode viewfinder'));}
+ const el=node('div','','visual');
+ if(c.visual==='scanner'){mountScanner(el);surface.append(el);return;}
  if(c.visual==='map'){el.classList.add('map-preview');el.append(icon('goal'),node('p','No recorded places'));}
  if(c.visual==='goal'){const goal=state.forms[87]||state.forms[93]||{};const saved=Number(goal['Saved already']||0)+Number(state.goalSaved||0),target=Number(goal['Target amount']||10000);
  const progress=node('progress');progress.max=target||1;progress.value=saved;el.append(node('h2',number(Math.round(saved/(target||1)*100))+'%'),progress,node('p',displayAmount(saved)+' / '+displayAmount(target)+' '+currencyCode));}
- if(c.visual==='scanner'){
-   const image=node('input');image.type='file';image.accept='image/*';image.setAttribute('capture','environment');
-   const pick=node('label','Scan a photo');pick.append(image);el.append(pick);
-   image.onchange=async()=>{const file=image.files[0];if(!file)return;
-     try{const bitmap=await createImageBitmap(file);try{const codes=await new BarcodeDetector().detect(bitmap);
-       if(!codes[0])throw Error();const value=codes[0].rawValue;const next=/^https?:/.test(value)?75:74;drafts.set(next,{'Card number':value});go(next);
-     }finally{bitmap.close();}}
-     catch{byId('feedback').textContent='Unable to read this code on this device. Choose Enter manually.';}
-   };
- }
  if(c.visual==='barcode'||c.visual==='qr'){el.dataset.code='';}
  surface.append(el);if(el.hasAttribute('data-code'))barcode(c,drafts.get(c.id)?.['Card number']??state.forms[c.id]?.['Card number']??c.fields.find(f=>f.name==='Card number').value);
 }
@@ -466,6 +622,7 @@ function renderPage(c) {
  navigation(c);
  if(c.id===171){accountDetail();return;}
  if(c.id===193){backupScreen(surface);return;}
+ if(c.id===194){aboutScreen(surface);return;}
  if([114,118,123,167].includes(c.id)){
    const panel=node('section');
    planning.render(panel,readLedger(),state,c.id===114?'budgets':c.id===167?'notifications':'payments');
@@ -545,7 +702,7 @@ function overlay(c,parentId) {
  modal.showModal();
 }
 function renderRoute() {
- if(sheet.open)sheet.close();if(byId('state-modal').open)byId('state-modal').close();surface.replaceChildren();surface.style.colorScheme='';
+ stopScanner?.();stopScanner=null;if(sheet.open)sheet.close();if(byId('state-modal').open)byId('state-modal').close();surface.replaceChildren();surface.style.colorScheme='';
  const hash=location.hash.slice(1),id=Number(hash);
  if ([62,63,64,126,184].includes(id)) history.replaceState(history.state,'','#menu');
  current=location.hash==='#menu'?null:screens.get(id);
@@ -579,6 +736,7 @@ function renderRoute() {
 }
 window.addEventListener('storage',e=>{if((current?.id===59 && e.key==='ow-screen-lock-v1')||(current?.id===30 && e.key?.startsWith(investmentLoans.prefix))||(e.key===draftStore&&current?.charts)||e.key==='openwalley-hide-amounts'||e.key===null)renderRoute();});
 window.addEventListener('pageshow',e=>{if(e.persisted)renderRoute();});
+window.addEventListener('pagehide',()=>stopScanner?.());
 window.addEventListener('hashchange',renderRoute);renderRoute();
 
 document.querySelector('.menu-entry').addEventListener('click',event=>{

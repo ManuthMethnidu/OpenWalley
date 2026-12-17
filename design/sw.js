@@ -7,7 +7,7 @@ const files = [
   'fonts/bricolage.ttf','fonts/dm-sans.ttf','trial-config.js','brand-intro.js','onboarding.js','import-records.js',
   'theme.js','scroll-row.js','ledger-data.js','analytics.js','category-icons.js','quick-links.js','device-feedback.js',
   'hosted-api.js','ledger-sync.js','screens/accounts.js','entry.js','home.js','sync.js','quick-settings.js','screens/app.js','screens/catalog.js',
-  'screens/loans.js','screens/categories.js','screens/receipts.js','screens/vendor/chart-geometry.js','screens/vendor/qrcode.js'
+  'screens/loans.js','screens/categories.js','screens/receipts.js','screens/vendor/chart-geometry.js','screens/vendor/qrcode.js','screens/vendor/barcode-scanner.js'
 ];
 const assets = new Set(files.map(path => new URL(path,self.registration.scope).href));
 self.addEventListener('install', event => {
