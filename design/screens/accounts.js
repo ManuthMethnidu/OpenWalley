@@ -191,6 +191,16 @@ async function currencySwitcher(){
           item.fields.Currency=next;
         }
       }
+      if(Array.isArray(state.collections.currencies)){
+        state.collections.currencies=state.collections.currencies
+          .filter(item=>item.title!==next&&item.fields?.Currency!==next)
+          .map(item=>{
+            const code=item.fields?.Currency||item.title,rTarget=snapshot?.rates?.[code];
+            if(!(rTarget>0))return item;
+            const nextRate=rTarget/snapshot.rates[next];
+            return {...item,fields:{...item.fields,Rate:String(Number(nextRate.toPrecision(6))),'Inverse rate':String(Number((1/nextRate).toPrecision(6)))}};
+          });
+      }
       const loanBackup=[];
       for(const k of Object.keys(localStorage).filter(x=>x.startsWith(investmentLoans.prefix))){
         const item=JSON.parse(localStorage.getItem(k));

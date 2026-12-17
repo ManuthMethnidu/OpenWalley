@@ -294,11 +294,33 @@ try {
     }
     console.log(ids.length+' routes rendered at '+width+'px.');
   }
+  await visit(90);
+  const padBtns=page.locator('.keypad-grid button');
+  assert.equal(await padBtns.count(),12);
+  const firstKeyBox=await padBtns.first().boundingBox();
+  assert.ok(firstKeyBox.width>=44 && firstKeyBox.height>=44,'Goal keypad button smaller than 44px');
+  await visit(171);
+  assert.match(await page.textContent('#surface .eyeline'),/‹ Accounts/);
+  await page.setViewportSize({width:390,height:844});
   await visit(194);
+  const storageRects=await page.locator('.about-specs .datum span:first-child').filter({hasText:'Storage'}).evaluate(el=>el.getClientRects().length);
+  assert.equal(storageRects,1,'About Storage label wrapped mid-word on mobile');
+  await page.setViewportSize({width:1440,height:900});
   const star=page.locator('a.about-cta');
   assert.equal(await star.getAttribute('href'),'https://github.com/ManuthMethnidu/OpenWalley');
   assert.match(await star.textContent(),/Star on GitHub/);
   assert.ok((await star.boundingBox()).height>=44,'Star CTA tap target height < 44px');
+  await page.evaluate(()=>{
+    localStorage.setItem('ow-exchange-rates',JSON.stringify({date:'2026-12-17',savedAt:Date.now(),rates:{USD:1,LKR:333.5,EUR:0.93}}));
+    state.collections.currencies=[{title:'EUR',fields:{Currency:'EUR',Rate:'0.0028','Inverse rate':'358',Code:'EUR',Symbol:'EUR'},screen:57}];
+    persist();
+  });
+  await visit(56);
+  await click('Change base currency');
+  await page.locator('#sheet select').selectOption('EUR');
+  await page.click('#sheet button[type=submit]');
+  await page.waitForLoadState('networkidle');
+  assert.equal(await page.locator('#surface .navrow').filter({hasText:'EUR'}).count(),1,'Duplicate EUR entry after base switch');
   await visit(74);
   await page.fill('input[name="Card number"]','1234567890');
   const itfPng=await page.locator('[data-code] > div').screenshot();

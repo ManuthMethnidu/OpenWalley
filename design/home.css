@@ -80,7 +80,7 @@ dialog{max-height:92dvh;overflow:auto}
 .finance-chart figcaption{font:600 20px var(--heading);margin-bottom:12px}
 .finance-chart svg{width:100%;height:108px;display:block;touch-action:pan-y}
 .finance-chart output{display:block;min-height:24px;font-variant-numeric:tabular-nums}
-.finance-chart input[type=range]{width:100%;height:32px;accent-color:var(--ink)}
+.finance-chart input[type=range]{width:100%;height:44px;accent-color:var(--ink)}
 .finance-controls [role=group]{display:flex;gap:6px;margin-bottom:8px}
 .finance-controls button{border:1px solid var(--card-edge);border-radius:5px;padding:6px 12px}
 .finance-controls [aria-pressed=true]{background:var(--ink);color:var(--page)}
@@ -270,7 +270,11 @@ body:has(dialog[open]) #quick-add{visibility:hidden}
 .accounts>div>a{display:block;text-decoration:none;color:inherit}
 #ledger-period{padding:10px;background:var(--surface);color:inherit;border:1px solid var(--rule);border-radius:var(--radius);margin:6px}
 #surface .metric strong,.group-day{overflow-wrap:anywhere;white-space:normal}
-.sync-main{display:block;max-width:600px}
+.sync-main{display:block;max-width:1120px}
+.sync-main>*{max-width:560px}
+#local-continue{margin:12px 0 4px}
+#local-continue a{display:inline-flex;align-items:center;min-height:var(--tap)}
+.mast h1{min-width:0;flex:1 1 auto}
 .sync-lead{max-width:56ch;line-height:1.55;margin:0 0 14px;text-wrap:pretty}
 .sync-providers{margin:16px 0 8px}
 .sync-providers .note:empty{display:none}

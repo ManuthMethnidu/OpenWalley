@@ -149,7 +149,8 @@ function menu() {
 }
 const parentRoute = id => {
  if(id===192)return 30;
- if(id===193||id===194)return 1;
+ if(id===193||id===194||id===167)return 1;
+ if(id===171)return 3;
  if([2,3,5,27,40,45,47,56,58,59,60,61].includes(id))return 1;
  if(id>=6&&id<=26)return id===10?7:id===26?25:5;
  if(id>=28&&id<=39)return id===28||id===39?27:3;
@@ -269,14 +270,18 @@ function showForm(c) {
  cadence();
  if(c.collection==='payments')form.append(node('small','Notify me shows reminders on Home up to seven days ahead. Save to export a calendar reminder.'));
  if(c.collection==='budgets')form.append(node('small','Alerts appear on Home. Trending over projects your daily average through the end of the period. Weeks start on Monday.'));
- if(c.id===90){const pad=node('div','','pills');for(const n of ['7','8','9','4','5','6','1','2','3','0','.','⌫'])pad.append(button(n,()=>{const field=form.elements['Saved amount'];let v=String(field.value);v=n==='⌫'?v.slice(0,-1):v+n;field.value=v;update('Saved amount',v);},'pill'));form.append(pad);}
+ if(c.id===90){const pad=node('div','','keypad-grid');for(const n of ['7','8','9','4','5','6','1','2','3','0','.','⌫'])pad.append(button(n,()=>{const field=form.elements['Saved amount'];let v=String(field.value);v=n==='⌫'?v.slice(0,-1):v+n;field.value=v;update('Saved amount',v);}));form.append(pad);}
  if(c.saveTo){const save=node('button',c.saveLabel||'Save','primary');save.type='submit';form.append(save);}
  form.onsubmit=e=>{e.preventDefault();if(c.saveTo)saveModel(c,model);};surface.append(form);
 }
 function drawCollections(c) {
  const key=c.collectionView||(!c.fields&&c.collection);if(!key)return;
  const entries=state.collections[key]||[];
- for(const item of entries){surface.append(row(item.title,0,()=>{
+ for(const item of entries){
+  let summary=item.title;
+  const amountVal=key==='goals'?item.fields?.['Target amount']:key==='debts'?item.fields?.Amount:'';
+  if(amountVal)summary+=' · '+displayAmount(amountVal)+' '+(item.fields?.Currency||currencyCode);
+  surface.append(row(summary,0,()=>{
   if(key==='shopping'){lastList=item.title;go(81);return;}
   const rows=Object.entries(item.fields||{}).filter(([,v])=>v!=='' && v!==false).map(([k,v])=>{const line=node('div','','datum');line.append(node('span',k),node('strong',displayPreferences.masked && /amount|price|balance|saved already/i.test(k) ? maskAmount() : String(v)));return line;});
   if(key==='loyalty'&&item.fields?.['Card number']){
@@ -647,7 +652,8 @@ function renderPage(c) {
  }
  if(c.slide||[30,31,32,33,47,48,49].includes(c.id))illustration(c);
  if(c.slide)surface.append(node('p',c.slide+' of 6','step'));
- if(c.hero)surface.append(panel(c.hero,c.copy));else if(c.copy && !c.charts)surface.append(node('p',c.copy,'subtle'));
+ const emptyOnly=[72,76,78,114,118].includes(c.id)&&(state.collections[c.collectionView]?.length>0);
+ if(c.hero&&!emptyOnly)surface.append(panel(c.hero,c.copy));else if(c.copy&&!c.charts&&!emptyOnly)surface.append(node('p',c.copy,'subtle'));
  if(c.notice)surface.append(node('p',c.notice,'draft-note'));
  if(c.id===94&&state.goalStatus==='Paused'||c.id===95&&state.goalStatus==='Reached')surface.append(row('Emergency fund',86));
  if(bankEnabled&&(c.id===3||c.id===169)){surface.append(row('Bank',29,()=>{drafts.set(29,{Name:'Bank'});go(29);}));}
@@ -664,14 +670,8 @@ function renderPage(c) {
  if(c.fields)showForm(c);
  if(c.id===51 && (state.forms[54]||drafts.get(51)?.Type))surface.append(node('small','Applies to '+(drafts.get(51)?.Type||state.forms[54].Type)));
 
- if(c.sections)c.sections.forEach(s=>sectionRows(c,s));
- if(c.id===123){
-   const sort=state.forms[125]?.['Sort by']||'',filter=state.forms[124]||{};
-   const entries=(state.collections.payments||[]).filter(p=>(!filter.Type||filter.Type==='All'||p.fields.Type===filter.Type)&&(!filter.Category||p.fields.Category?.toLowerCase().includes(filter.Category.toLowerCase())));
-   entries.sort((a,b)=>{if(sort.includes('Name'))return a.title.localeCompare(b.title)*(sort.includes('Z to A')?-1:1);return String(a.fields['Start date']).localeCompare(String(b.fields['Start date']))*(sort.includes('oldest')?1:-1);});
-   for(const p of entries)surface.append(row(p.title+' · '+currencyCode+' '+displayAmount(p.fields.Amount),0,()=>{drafts.set(120,{...p.fields});state.editingItem={collection:'payments',title:p.title};go(120);}),ledgerUI.shareButton(p.title,p.title));
- }
  if(c.file)upload(c);if(c.items)shopping(c);if(c.id!==123)drawCollections(c);
+ if(c.sections)c.sections.forEach(s=>sectionRows(c,s));
  if(c.id===127||c.id===128||c.id===130){
    const filters=node('details');filters.append(node('summary','Accounts and filters'),row('Select accounts',3),row('Instant filter',45));surface.append(filters);
  }
