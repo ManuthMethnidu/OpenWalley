@@ -519,7 +519,7 @@ function compareVersions(a,b) {
 }
 function aboutScreen(surface) {
  const repo='https://github.com/ManuthMethnidu/OpenWalley';
- const appVersion=document.querySelector('meta[name="ow-version"]')?.content||'1.3';
+ const appVersion=document.querySelector('meta[name="ow-version"]')?.content||'1.3.1';
  const buildHash=document.querySelector('meta[name="ow-release"]')?.content||'';
  const versionLabel=buildHash?appVersion+' ('+buildHash.slice(0,7)+')':appVersion;
  const hero=node('section','','about-hero');

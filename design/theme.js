@@ -130,3 +130,28 @@ document.addEventListener('pointerdown', e=>{
   const rect=button.getBoundingClientRect();
   button.style.transformOrigin=(e.clientX-rect.left)+'px '+(e.clientY-rect.top)+'px';
 });
+
+(function routeNativeAuthDeepLink() {
+  if (!window.Capacitor?.isNativePlatform?.() || location.pathname.endsWith('/sync.html')) return;
+  const seenKey = 'ow-seen-launch-handoff';
+  const forward = (rawUrl, fromLaunch) => {
+    if (!rawUrl) return;
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol === 'io.github.manuthmethnidu.openwalley.preview:' && parsed.host === 'auth') {
+        const handoff = parsed.searchParams.get('handoff');
+        if (!handoff || handoff.length > 4096) return;
+        if (fromLaunch) {
+          try { if (sessionStorage.getItem(seenKey) === handoff) return; } catch {}
+        }
+        try { sessionStorage.setItem(seenKey, handoff); } catch {}
+        location.replace('sync.html?handoff=' + encodeURIComponent(handoff));
+      }
+    } catch {}
+  };
+  try {
+    const appPlugin = window.Capacitor?.Plugins?.App;
+    appPlugin?.addListener?.('appUrlOpen', ({ url }) => forward(url, false));
+    appPlugin?.getLaunchUrl?.().then(res => forward(res?.url, true));
+  } catch {}
+})();

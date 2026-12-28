@@ -11,9 +11,11 @@ const setupFlow = params.get('setup') === '1';
 const nativeFlow = params.get('native') === '1';
 const isNativeApp = Boolean(window.Capacitor?.isNativePlatform?.());
 const verifier = params.get('neon_auth_session_verifier');
+const initialHandoff = params.get('handoff');
 const oauthError = params.get('error');
+const seenLaunchKey = 'ow-seen-launch-handoff';
 if (setupFlow) document.querySelector('main').prepend(document.getElementById('auth-heading'));
-if (verifier || oauthError) {
+if (verifier || initialHandoff || oauthError) {
   const keep = new URLSearchParams();
   if (setupFlow) keep.set('setup', '1');
   if (nativeFlow) keep.set('native', '1');
@@ -80,7 +82,7 @@ async function sync(){
   const converted=result.convertedFrom?' (converted '+result.convertedFrom+' to '+unit+')':'';
   message.textContent='Synced '+result.count+' records'+converted+'. Live updates are on.';
  }catch(e){if(e.status===401)signedIn=false;message.textContent=e.message;}
- finally{busy=false;display();}
+ finally{busy=false;display();flushPendingHandoff();}
 }
 async function completeGoogle(payload){
  if(busy)return;
@@ -103,10 +105,20 @@ async function completeGoogle(payload){
  }catch(err){message.textContent=err.message;}
  finally{busy=false;display();}
  if(signedIn)await sync();
+ else flushPendingHandoff();
 }
 let lastHandoff='';
+let pendingHandoff='';
+function flushPendingHandoff(){
+ if(!busy && pendingHandoff){
+  const next=pendingHandoff;
+  pendingHandoff='';
+  void completeNative(next);
+ }
+}
 async function completeNative(handoff){
- if(!handoff||handoff===lastHandoff||busy)return;
+ if(!handoff||handoff===lastHandoff)return;
+ if(busy){pendingHandoff=handoff;return;}
  lastHandoff=handoff;
  busy=true;message.textContent='Completing Google sign-in…';display();
  try{
@@ -116,14 +128,20 @@ async function completeNative(handoff){
  }catch(err){message.textContent=err.message;lastHandoff='';}
  finally{busy=false;display();}
  if(signedIn)await sync();
+ else flushPendingHandoff();
 }
-function handleDeepLink(rawUrl){
+function handleDeepLink(rawUrl,fromLaunch){
  if(!rawUrl)return;
  try{
   const parsed=new URL(rawUrl);
   if(parsed.protocol==='io.github.manuthmethnidu.openwalley.preview:' && parsed.host==='auth'){
    const handoff=parsed.searchParams.get('handoff');
-   if(handoff)void completeNative(handoff);
+   if(!handoff||handoff.length>4096)return;
+   if(fromLaunch){
+    try{if(sessionStorage.getItem(seenLaunchKey)===handoff)return;}catch{}
+   }
+   try{sessionStorage.setItem(seenLaunchKey,handoff);}catch{}
+   void completeNative(handoff);
   }
  }catch{}
 }
@@ -134,13 +152,13 @@ document.querySelector('#delete-account').onclick=async()=>{
   await api('delete-account',{email:localStorage.getItem(accountKey)});
   localStorage.removeItem(ledgerSync.prefBase);localStorage.removeItem(accountKey);localStorage.removeItem(checkpointKey);localStorage.removeItem('ow-signed-out');localStorage.removeItem(profileKey+'-pending');signedIn=false;
   conflicts.replaceChildren();ledgerSync.choices.clear();message.textContent='Hosted account deleted.';
- }catch(error){message.textContent=error.message;}finally{busy=false;display();}
+ }catch(error){message.textContent=error.message;}finally{busy=false;display();flushPendingHandoff();}
 };
 document.querySelector('#sync').onclick=sync;
 document.querySelector('#logout').onclick=async()=>{
  if(busy)return;
  try{await api('logout',{});localStorage.setItem('ow-signed-out','1');signedIn=false;ledgerSync.choices.clear();conflicts.replaceChildren();message.textContent='Signed out. Your ledger remains on this device.';}catch(err){if(err.status===401){localStorage.setItem('ow-signed-out','1');signedIn=false;ledgerSync.choices.clear();conflicts.replaceChildren();message.textContent='Signed out. Your ledger remains on this device.';}else message.textContent=err.message;}
- display();
+ display();flushPendingHandoff();
 };
 async function startGoogleOAuth() {
  if(busy)return;
@@ -155,13 +173,13 @@ async function startGoogleOAuth() {
    else window.open(target,'_blank','noopener');
    message.textContent='Finish signing in with Google in your browser, then return to OpenWalley.';
   }catch(err){message.textContent=err?.message||'Could not open your browser for sign-in.';}
-  finally{busy=false;display();}
+  finally{busy=false;display();flushPendingHandoff();}
   return;
  }
  try{
   const {url}=await api('google-start',{setup:setupFlow,native:nativeFlow});
   location.assign(url);
- }catch(err){message.textContent=err.message;busy=false;display();}
+ }catch(err){message.textContent=err.message;busy=false;display();flushPendingHandoff();}
 }
 async function setupGoogle() {
  if(isNativeApp){
@@ -169,8 +187,8 @@ async function setupGoogle() {
   googleButton.onclick=startGoogleOAuth;
   try{
    const appPlugin=window.Capacitor?.Plugins?.App;
-   appPlugin?.addListener?.('appUrlOpen',({url})=>handleDeepLink(url));
-   appPlugin?.getLaunchUrl?.().then(res=>handleDeepLink(res?.url));
+   appPlugin?.addListener?.('appUrlOpen',({url})=>handleDeepLink(url,false));
+   appPlugin?.getLaunchUrl?.().then(res=>handleDeepLink(res?.url,true));
   }catch{}
   return;
  }
@@ -208,5 +226,9 @@ if (!window.openWalleyTrial || window.openWalleySyncAvailable===false) {
  };
  if (oauthError) message.textContent=oauthMessages[oauthError]||('Google sign-in could not be completed ('+oauthError.replaceAll('_',' ')+'). Try again.');
  else if (verifier) completeGoogle({verifier});
+ else if (initialHandoff) {
+  try{sessionStorage.setItem(seenLaunchKey,initialHandoff);}catch{}
+  completeNative(initialHandoff);
+ }
  else if (!nativeFlow && localStorage.getItem(accountKey) && !localStorage.getItem('ow-signed-out')) sync();
 }
