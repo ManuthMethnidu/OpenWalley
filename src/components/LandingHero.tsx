@@ -278,7 +278,7 @@ export function LandingHero({
           </p>
         </article>
 
-        <article id="changelog" style={{ display: "grid", gap: 8 }}>
+        <article style={{ display: "grid", gap: 8 }}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
             <span className="ow-clay-icon" style={{ width: 34, height: 34, borderRadius: 9 }}>
               <ShieldCheck size={16} strokeWidth={1.9} />
@@ -297,6 +297,81 @@ export function LandingHero({
             </a>
           </p>
         </article>
+      </section>
+
+      <section
+        id="changelog"
+        aria-labelledby="changelog-heading"
+        style={{
+          maxWidth: 1040,
+          width: "100%",
+          margin: "0 auto",
+          padding: "clamp(28px, 4.5vw, 48px) clamp(16px, 4vw, 32px)",
+          borderTop: "1px solid var(--rule)",
+          display: "grid",
+          gap: 18,
+          scrollMarginTop: 88,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+          <h2 id="changelog-heading" style={{ margin: 0, font: "650 22px var(--heading)", letterSpacing: "-0.02em" }}>
+            Changelog
+          </h2>
+          <a
+            href="https://github.com/ManuthMethnidu/OpenWalley/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: "var(--quiet)", fontSize: 13, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 3 }}
+          >
+            All GitHub releases <ArrowUpRight size={13} />
+          </a>
+        </div>
+
+        <div className="ow-page-card" style={{ display: "grid", gap: 0, padding: "4px 20px" }}>
+          {[
+            {
+              ver: "v2.3",
+              tag: "Latest",
+              items: "Dock & top-bar Records buttons now expand All records and scroll directly to the list; Home collapses back to the top; iOS CI switched to macos-15.",
+            },
+            {
+              ver: "v2.2",
+              tag: "Mobile & layout",
+              items: "Dedicated camera capture for APK receipt OCR, native Android voice quick-add (NativeSpeech), zero overflow down to 260px, minus signs on negative balances, seamless single-slice BudgetDonut ring, and scaled StatGauge labels.",
+            },
+            {
+              ver: "v2.1",
+              tag: "Native UX",
+              items: "Native APK/IPA skips the web landing page, global Back navigation stack for popups and routes, dual safe-area insets, 1-tap Scan receipt shortcuts, and Capacitor Preferences proxy fix.",
+            },
+            {
+              ver: "v2.0",
+              tag: "Next.js rebuild",
+              items: "Full Next.js 16 + Astryx rebuild with Bento dashboard, floating glass Dock, 3D/Flat BudgetDonut, 112-day heatmap, 3D cash flow, Safe-to-Spend gauge, real graph PNG sharing, offline OCR, SMS parser, bill splitting, FX sparklines, and CSV presets.",
+            },
+            {
+              ver: "v1.0 – v1.4",
+              tag: "Foundation",
+              items: "Local-first PWA, optional Google sign-in & Neon sync, currency conversion, encrypted .owbak backups, PIN/WebAuthn lock, budgets, planned payments, and Android/iOS builds.",
+            },
+          ].map((entry, idx, arr) => (
+            <div
+              key={entry.ver}
+              style={{
+                display: "grid",
+                gap: 4,
+                paddingBlock: 14,
+                borderBottom: idx < arr.length - 1 ? "1px solid var(--rule)" : "none",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <strong className="ow-tabular" style={{ font: "650 15px var(--heading)" }}>{entry.ver}</strong>
+                <span className="ow-delta-pill">{entry.tag}</span>
+              </div>
+              <p className="ow-muted" style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>{entry.items}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       <footer className="ow-footer" style={{ paddingBottom: 32 }}>
