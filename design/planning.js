@@ -90,7 +90,7 @@ const planning=(()=>{
         if(notifications)line.href='screens.html#114';
         line.append(el('strong',item.title+' · '+(spent>limit?'Over budget':over?'Limit reached':Math.floor(ratio*100)+'% used')));
         if(typeof gaugeSvg==='function' && !notifications){
-          const g=gaugeSvg(Math.min(1,Math.max(0,ratio)),Math.round(ratio*100)+'%',item.title+' budget used');
+          const g=gaugeSvg(Math.min(1,Math.max(0,ratio)),Math.floor(ratio*100)+'%',item.title+' budget used');
           line.append(g);
         } else {
           const bar=el('progress');bar.max=limit;bar.value=Math.min(spent,limit);bar.setAttribute('aria-label',item.title+' budget used');

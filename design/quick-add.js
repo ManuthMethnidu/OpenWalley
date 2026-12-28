@@ -36,8 +36,10 @@
     if(!options.hidden){close();return;}
     const templates=planning.read().collections?.templates||[];
     const copy='M8 8h12v13H8z M4 16V3h12';
-    for(const t of templates)action('Template · '+t.title,copy,()=>useTemplate(t));
-    if(!templates.length)action('Create template',copy,()=>location.href='screens.html#43');
+    const shown=templates.slice(0,3);
+    for(const t of shown)action('Template · '+t.title,copy,()=>useTemplate(t));
+    if(templates.length>shown.length)action('More templates ('+(templates.length-shown.length)+')',copy,()=>location.href='screens.html#40');
+    else if(!templates.length)action('Create template',copy,()=>location.href='screens.html#43');
     action('New record','M4 16 16 4l4 4L8 20l-5 1z M13 7l4 4',()=>openEditor());
     options.hidden=false;
     toggle.setAttribute('aria-expanded','true');

@@ -38,33 +38,81 @@ get('share-record').onclick = async () => {
   }
   const r = currentRecord;
   const sign = r.destination ? '' : r.cents < 0 ? '−' : '+';
-  const lines = [
-    r.title,
-    'Amount: ' + sign + money(Math.abs(r.cents)) + ' ' + currencyCode,
-    r.destination ? 'Transfer: ' + r.account + ' → ' + r.destination : 'Account: ' + r.account,
-    'Category: ' + (r.label || r.category),
-    'Date: ' + recordStamp(r).replace('T', ' ')
+  const amountText = sign + money(Math.abs(r.cents)) + ' ' + currencyCode;
+  const badge = r.destination ? 'Transfer' : r.category === 'Opening' ? 'Opening' : r.cents < 0 ? 'Expense' : 'Income';
+  const dateText = recordStamp(r).replace('T', ' ');
+  const rows = [
+    r.destination ? ['Transfer', r.account + ' → ' + r.destination] : ['Account', r.account],
+    ['Category', r.label || r.category],
+    ['Date', dateText]
   ];
-  if (r.metadata?.Payee) lines.push('Payee: ' + r.metadata.Payee);
-  if (r.metadata?.Labels) lines.push('Labels: ' + r.metadata.Labels);
-  const text = lines.join('\n');
-  if (navigator.share) {
-    try { await navigator.share({ title: r.title, text }); return; }
-    catch (err) { if (err.name === 'AbortError') return; }
-  }
+  if (r.metadata?.Payee) rows.push(['Payee', r.metadata.Payee]);
+  if (r.metadata?.Labels) rows.push(['Labels', r.metadata.Labels]);
+  const text = [r.title, 'Amount: ' + amountText, ...rows.map(([k, v]) => k + ': ' + v)].join('\n');
+
+  try { await document.fonts?.ready; } catch {}
+  const canvas = renderSummaryCardCanvas({
+    heading: amountText,
+    subheading: r.title,
+    badge,
+    rows,
+    ariaLabel: text
+  });
+
   const modal = document.createElement('dialog');
-  const heading = document.createElement('h2'); heading.textContent = 'Share record';
-  const box = document.createElement('textarea'); box.readOnly = true; box.rows = 6; box.value = text; box.setAttribute('aria-label', 'Record summary to share');
+  modal.setAttribute('aria-label', 'Share record');
+  const heading = document.createElement('h2'); heading.textContent = 'Share record'; heading.style.margin = '0 0 14px';
+  const statusLine = document.createElement('p'); statusLine.setAttribute('role', 'status'); statusLine.className = 'note'; statusLine.hidden = true;
+  const setStatus = msg => { statusLine.textContent = msg; statusLine.hidden = !msg; };
   const actions = document.createElement('div'); actions.className = 'detail-actions';
-  const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'primary'; copy.textContent = 'Copy text';
+
+  let url = '', file = null;
+  try {
+    url = canvas.toDataURL('image/png');
+    if (url.startsWith('data:image/png;')) {
+      const bytes = Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0));
+      file = new File([bytes], 'openwalley-record.png', { type: 'image/png' });
+    }
+  } catch {
+    setStatus('Could not prepare the image. Copy the summary instead.');
+  }
+
+  const canShareImage = Boolean(file && navigator.share && navigator.canShare?.({ files: [file] }));
+  if (canShareImage) {
+    const shareImg = document.createElement('button');
+    shareImg.type = 'button'; shareImg.className = 'primary'; shareImg.textContent = 'Share image';
+    shareImg.onclick = async () => {
+      try { await navigator.share({ title: r.title, files: [file] }); }
+      catch (err) { if (err.name !== 'AbortError') setStatus('Download the image to share it from your device.'); }
+    };
+    actions.append(shareImg);
+  }
+  if (url) {
+    const download = document.createElement('button');
+    download.type = 'button'; download.className = canShareImage ? 'secondary' : 'primary'; download.textContent = 'Download PNG';
+    download.onclick = () => {
+      const a = document.createElement('a');
+      a.href = url; a.download = 'openwalley-record.png'; a.click();
+    };
+    actions.append(download);
+  }
+  const row = document.createElement('div'); row.className = 'detail-actions-row';
+  const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'secondary'; copy.textContent = 'Copy text';
   copy.onclick = async () => {
     try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; }
-    catch { box.select(); }
+    catch {
+      const box = document.createElement('textarea'); box.readOnly = true; box.rows = 5; box.value = text;
+      modal.insertBefore(box, actions); box.select();
+      setStatus('Select and copy the summary above.');
+    }
   };
   const close = document.createElement('button'); close.type = 'button'; close.className = 'secondary'; close.textContent = 'Done';
   close.onclick = () => modal.close();
-  actions.append(copy, close); modal.append(heading, box, actions);
-  document.body.append(modal); modal.onclose = () => modal.remove(); modal.showModal(); box.select();
+  row.append(copy, close);
+  actions.append(row);
+
+  modal.append(heading, canvas, statusLine, actions);
+  document.body.append(modal); modal.onclose = () => modal.remove(); modal.showModal();
 };
 get('delete-record').onclick = () => {
   if (!currentRecord) return;

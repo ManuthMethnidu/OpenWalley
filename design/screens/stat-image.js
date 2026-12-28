@@ -1,7 +1,6 @@
 // Only the reviewed, filtered summary enters the image. Never capture the page.
 // Uses OpenWalley's monochrome DESIGN_SYSTEM.md palette, typography, and ledger mark.
-function statImage(text, target, status) {
-  const [title, account, ...lines] = text.split('\n');
+function renderSummaryCardCanvas({ heading, subheading = '', badge = '', rows = [], ariaLabel = '' }) {
   const explicit = document.documentElement.dataset.theme;
   const dark = explicit ? explicit === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   const palette = dark
@@ -12,7 +11,7 @@ function statImage(text, target, status) {
   const innerW = 1080 - padX * 2;
   const cardTop = 324;
   const rowH = 88;
-  const cardH = Math.max(120, lines.length * rowH + 40);
+  const cardH = Math.max(120, rows.length * rowH + 40);
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = cardTop + cardH + 116;
@@ -36,9 +35,10 @@ function statImage(text, target, status) {
     ctx.fillText(value, x, y, max);
   }
 
-  write('OpenWalley', padX + 66, 106, '650 38px Bricolage, sans-serif', palette.ink);
-  write(title.split(' · ').at(-1) || 'Statistics', padX, 214, '650 76px Bricolage, sans-serif', palette.ink);
-  write(account || '', padX, 276, '400 34px DM, sans-serif', palette.quiet);
+  write('OpenWalley', padX + 66, 106, '650 38px Bricolage, sans-serif', palette.ink, 'left', innerW * 0.6);
+  if (badge) write(badge, padX + innerW, 106, '500 30px DM, sans-serif', palette.quiet, 'right', innerW * 0.34);
+  write(heading, padX, 214, '650 76px Bricolage, sans-serif', palette.ink);
+  write(subheading, padX, 276, '400 34px DM, sans-serif', palette.quiet);
 
   // Framed monochrome summary card (8px scaled proportionally -> 16px on 1080px).
   ctx.fillStyle = palette.surface;
@@ -50,16 +50,15 @@ function statImage(text, target, status) {
   ctx.stroke();
 
   const rowPad = 48;
-  lines.forEach((line, i) => {
+  rows.forEach(([label, value], i) => {
     const y = cardTop + 20 + i * rowH;
     if (i > 0) {
       ctx.fillStyle = palette.rule;
       ctx.fillRect(padX + rowPad, y, innerW - rowPad * 2, 2);
     }
-    const [label, value] = line.split(' · ');
-    write(label, padX + rowPad, y + 58, '400 34px DM, sans-serif', value ? palette.quiet : palette.ink, 'left', value ? innerW * 0.52 : innerW - rowPad * 2);
+    write(label, padX + rowPad, y + 58, '400 34px DM, sans-serif', value ? palette.quiet : palette.ink, 'left', value ? innerW * 0.44 : innerW - rowPad * 2);
     if (value) {
-      write(value, padX + innerW - rowPad, y + 58, '600 36px DM, sans-serif', palette.ink, 'right', innerW * 0.42);
+      write(value, padX + innerW - rowPad, y + 58, '600 36px DM, sans-serif', palette.ink, 'right', innerW * 0.48);
     }
   });
 
@@ -67,7 +66,22 @@ function statImage(text, target, status) {
 
   canvas.style.cssText = 'display:block;width:100%;height:auto;border-radius:8px;outline:1px solid rgba(128,128,128,.35);outline-offset:-1px';
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', text);
+  canvas.setAttribute('aria-label', ariaLabel);
+  return canvas;
+}
+
+function statImage(text, target, status) {
+  const [title, account, ...lines] = text.split('\n');
+  const rows = lines.map(line => {
+    const [label, value = ''] = line.split(' · ');
+    return [label, value];
+  });
+  const canvas = renderSummaryCardCanvas({
+    heading: title.split(' · ').at(-1) || 'Statistics',
+    subheading: account || '',
+    rows,
+    ariaLabel: text
+  });
   target.replaceChildren(canvas);
 
   try {

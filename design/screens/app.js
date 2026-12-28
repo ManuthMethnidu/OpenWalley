@@ -142,9 +142,42 @@ const menuGroups=[
 ];
 function menu() {
  surface.append(node('h1','Menu'));
- for(const [title,items] of menuGroups){surface.append(node('h2',title));const grid=node('div','','menu-grid');
- for(const [name,id,symbol] of items){const item=anchor('',id);item.append(icon(symbol),node('span',name));grid.append(item);}
- surface.append(grid);}
+ const [ledgerTitle,ledgerItems]=menuGroups[0];
+ surface.append(node('h2',ledgerTitle));
+ const primaryGrid=node('div','','menu-grid menu-grid-primary');
+ for(const [name,id,symbol] of ledgerItems){
+  const item=anchor('',id);item.append(icon(symbol),node('span',name));primaryGrid.append(item);
+ }
+ surface.append(primaryGrid);
+
+ const [planTitle,planItems]=menuGroups[1];
+ surface.append(node('h2',planTitle));
+ const planList=node('div','','menu-list');
+ for(const [name,id,symbol] of planItems){
+  const item=anchor('',id,'menu-row');
+  const left=node('span','','menu-row-lead');left.append(icon(symbol),node('span',name));
+  item.append(left,node('span','›'));planList.append(item);
+ }
+ surface.append(planList);
+
+ const settingsRow=anchor('',1,'menu-row menu-row-solo');
+ const sLeft=node('span','','menu-row-lead');sLeft.append(icon('rules'),node('span','Settings'));
+ settingsRow.append(sLeft,node('span','›'));
+ surface.append(settingsRow);
+
+ const toolsItems=menuGroups[2][1];
+ const prefItems=menuGroups[3][1].filter(([,id])=>id!==1);
+ for(const [title,items] of [['Tools',toolsItems],['More preferences',prefItems]]){
+  const det=node('details','','menu-disclosure');
+  const sum=node('summary');const meta=node('span','','menu-disclosure-meta');meta.append(node('span',String(items.length),'menu-count'));sum.append(node('span',title),meta);
+  const list=node('div','','menu-list');
+  for(const [name,id,symbol] of items){
+   const item=anchor('',id,'menu-row');
+   const left=node('span','','menu-row-lead');left.append(icon(symbol),node('span',name));
+   item.append(left,node('span','›'));list.append(item);
+  }
+  det.append(sum,list);surface.append(det);
+ }
 }
 const parentRoute = id => {
  if(id===192)return 30;
@@ -265,7 +298,20 @@ function showForm(c) {
   if(c.ledger==='records' && key==='Search records'){const old=surface.querySelector('[data-ledger]');if(old){const fresh=ledger('records',false,value);fresh.dataset.ledger='';old.replaceWith(fresh);}}
   if(c.id===74||c.id===75)barcode(c,model['Card number']);
  }
- for(const f of c.fields)form.append(renderField(f,model,update));
+ const coreFields=new Set(['Name','Card name','Code','Currency','Amount','Target amount','Saved amount','Initial balance','Account','Account type','Asset type','Period','Frequency','Repeat','Every','Start date','Categories','First name','Last name','Email','Pair','First part','Second part','Original amount','Type','Search records','Card number','Note','Date']);
+ const splitOptions=c.fields.length>5 && !c.fields.every(f=>f.kind==='toggle') && c.fields.filter(f=>!coreFields.has(f.name)).length>=2;
+ const optionalFields=[];
+ for(const f of c.fields){
+  const control=renderField(f,model,update);
+  if(splitOptions && !coreFields.has(f.name))optionalFields.push(control);
+  else form.append(control);
+ }
+ if(optionalFields.length){
+  const more=node('details','','more-options');
+  more.append(node('summary','More options ('+optionalFields.length+')'));
+  for(const el of optionalFields)more.append(el);
+  form.append(more);
+ }
  cadence();
  if(c.collection==='payments')form.append(node('small','Notify me shows reminders on Home up to seven days ahead. Save to export a calendar reminder.'));
  if(c.collection==='budgets')form.append(node('small','Alerts appear on Home. Trending over projects your daily average through the end of the period. Weeks start on Monday.'));
@@ -273,11 +319,13 @@ function showForm(c) {
  if(c.saveTo){const save=node('button',c.saveLabel||'Save','primary');save.type='submit';form.append(save);}
  if(c.collection && state.editingItem?.collection===c.collection && state.editingItem?.title){
    const delTitle=state.editingItem.title;
-   form.append(button('Delete',()=>{
+   const delWrap=node('div','','form-danger');
+   delWrap.append(button('Delete',()=>{
      if(!confirm('Delete "'+delTitle+'"?'))return;
      state.collections[c.collection]=(state.collections[c.collection]||[]).filter(item=>item.title!==delTitle);
      delete state.editingItem;drafts.delete(c.id);persist();go(c.saveTo);
-   },'secondary danger-button'));
+   },'danger-link'));
+   form.append(delWrap);
  }
  form.onsubmit=e=>{e.preventDefault();if(c.saveTo)saveModel(c,model);};surface.append(form);
 }
@@ -301,11 +349,13 @@ function drawCollections(c) {
      state.editingItem={collection:key,title:item.title};drafts.set(item.screen,{...item.fields});sheet.close();go(item.screen);
     },'primary'));
   }
-  rows.push(button('Delete',()=>{
+  const delWrap=node('div','','form-danger');
+  delWrap.append(button('Delete',()=>{
     if(!confirm('Delete "'+item.title+'"?'))return;
     state.collections[key]=(state.collections[key]||[]).filter(x=>x.title!==item.title);
     persist();sheet.close();renderRoute();
-  },'secondary danger-button'));
+  },'danger-link'));
+  rows.push(delWrap);
   openSheet(item.title,...rows);
  }),ledgerUI.shareButton(item.title,item.title));}
 }
@@ -519,7 +569,7 @@ function compareVersions(a,b) {
 }
 function aboutScreen(surface) {
  const repo='https://github.com/ManuthMethnidu/OpenWalley';
- const appVersion=document.querySelector('meta[name="ow-version"]')?.content||'1.3.1';
+ const appVersion=document.querySelector('meta[name="ow-version"]')?.content||'1.3.2';
  const buildHash=document.querySelector('meta[name="ow-release"]')?.content||'';
  const versionLabel=buildHash?appVersion+' ('+buildHash.slice(0,7)+')':appVersion;
  const hero=node('section','','about-hero');

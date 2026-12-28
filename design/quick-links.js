@@ -15,7 +15,7 @@ const quickLinks = (() => {
   ].map(([id,name,start,end]) => ({id,name,start,end,
     href:id==='add'?'home.html#add-record':id==='records'?'home.html#records':'screens.html#'+start}));
   const byId = new Map(destinations.map(d=>[d.id,d]));
-  const defaults = ['add','records','budgets','stats'];
+  const defaults = ['records','budgets','stats','goals'];
   let fallback = {};
   function state() {
     let data = fallback;
