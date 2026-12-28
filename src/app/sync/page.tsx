@@ -8,6 +8,7 @@ import { AppFooter, AppHeader } from "@/components/AppHeader";
 import { useAppState } from "@/components/AppProviders";
 import { HOSTED_ORIGIN, hostedApi } from "@/lib/hosted-api";
 import {
+  formatBalance,
   formatMoney,
   isNativeCapacitor,
   isSyncAvailable,
@@ -387,7 +388,7 @@ export default function SyncPage() {
                 }}
               >
                 <span>{label}{value ? ` · ${value.title}` : ""}</span>
-                <strong>{value ? formatMoney(value.cents, conflictUnit) : "Deleted"}</strong>
+                <strong>{value ? formatBalance(value.cents, conflictUnit) : "Deleted"}</strong>
               </button>
             ))}
           </section>

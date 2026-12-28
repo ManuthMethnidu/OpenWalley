@@ -22,6 +22,7 @@ export function StatGauge({
   const offset = arc * (1 - clamped);
   const d = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
 
+  const fontSize = valueText.length > 6 ? 12 : valueText.length > 5 ? 14 : 18;
   return (
     <div className="ow-gauge-card">
       <svg viewBox="0 0 112 64" style={{ width: "100%", maxWidth: 124, height: "auto" }} role="img" aria-label={`${label}: ${valueText}`}>
@@ -41,7 +42,7 @@ export function StatGauge({
           x={cx}
           y={cy - 4}
           textAnchor="middle"
-          style={{ font: "650 18px var(--heading)", fill: "var(--ink)", fontVariantNumeric: "tabular-nums" }}
+          style={{ font: `650 ${fontSize}px var(--heading)`, fill: "var(--ink)", fontVariantNumeric: "tabular-nums" }}
         >
           {valueText}
         </text>

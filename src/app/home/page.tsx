@@ -30,6 +30,7 @@ import { evaluateBudget, nextPaymentDue } from "@/lib/planning";
 import { computeSafeToSpend, parseBankSms } from "@/lib/smart-ledger";
 import {
   computeBalances,
+  formatBalance,
   formatMoney,
   formatSignedMoney,
   localIsoDate,
@@ -362,7 +363,7 @@ export default function HomePage() {
                           className="ow-tabular"
                           style={{ font: "650 clamp(15px, 3.8vw, 18px)/1.15 var(--heading)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
                         >
-                          {masked ? "****" : formatMoney(balances[acc] || 0)}
+                          {masked ? "****" : formatBalance(balances[acc] || 0)}
                         </motion.strong>
                       </span>
                     </Link>
@@ -541,7 +542,7 @@ export default function HomePage() {
                 ratio={summary30d.income > 0 ? summary30d.savingsRate : null}
                 valueText={summary30d.income > 0 ? `${Math.round(summary30d.savingsRate * 100)}%` : "—"}
                 label="30d savings"
-                caption={summary30d.income > 0 ? (masked ? "****" : `${formatMoney(summary30d.income - summary30d.spent)} net`) : "No income"}
+                caption={summary30d.income > 0 ? (masked ? "****" : `${formatBalance(summary30d.income - summary30d.spent)} net`) : "No income"}
               />
               <StatGauge
                 ratio={summary30d.expenseRatio}

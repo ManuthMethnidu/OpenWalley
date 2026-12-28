@@ -12,7 +12,7 @@ import {
   computeSparklineDomain,
   computeSparklineLayout,
 } from "@/lib/bklit-geometry";
-import { APP_VERSION, computeBalances, formatMoney } from "@/lib/storage";
+import { APP_VERSION, computeBalances, formatBalance } from "@/lib/storage";
 
 const DEMO_SERIES = [142000, 158000, 151000, 189000, 178000, 233950];
 const DEMO_ROWS = [
@@ -177,7 +177,7 @@ export function LandingHero({
           <div style={{ display: "grid", gap: 2 }}>
             <span className="ow-muted" style={{ fontSize: 12 }}>Total Net Worth</span>
             <strong className="ow-tabular" style={{ font: "700 30px/1.1 var(--heading)", letterSpacing: "-0.03em" }}>
-              {formatMoney(liveTotal, hasLedger ? preferences.currency : "LKR")}
+              {formatBalance(liveTotal, hasLedger ? preferences.currency : "LKR")}
             </strong>
           </div>
 

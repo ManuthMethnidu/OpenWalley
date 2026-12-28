@@ -364,18 +364,42 @@ export function BudgetDonut({
     const up = hov.current[i].x * (1 - Math.min(1, Math.max(0, L)));
     const d = drop.current[i].x;
     const ro = big + (L * SWELL + up * 2 - d * 14) * (1 - t);
-    const pts = outline(s0 + turn, s1 + turn, (big * hole) / 100 - d * 14 * (1 - t), ro, mix(ROUND, t));
-    if (!pts.length) return { top: "", walls: [] as { d: string; y: number }[] };
+    const ri = (big * hole) / 100 - d * 14 * (1 - t);
     const tall = Math.max(0, depth * rise.current[i].x);
     const ox = CX + Math.cos(m) * L * LIFT_OUT * t;
     const oy = table + Math.sin(m) * L * LIFT_OUT * t * tilt - (L * LIFT_UP * (1 - Math.max(0, Math.sin(m))) + up * 3 + d * DROP) * t;
     const at = (z: number) => ([x, y]: Pt): Pt => [ox + x, oy + y * tilt - z];
+    if (s1 - s0 >= 359.5) {
+      const steps = 96;
+      const outer: Pt[] = [];
+      const inner: Pt[] = [];
+      for (let k = 0; k < steps; k++) {
+        const a = rad((k / steps) * 360 + turn);
+        outer.push([ro * Math.cos(a), ro * Math.sin(a)]);
+      }
+      for (let k = steps - 1; k >= 0; k--) {
+        const a = rad((k / steps) * 360 + turn);
+        inner.push([ri * Math.cos(a), ri * Math.sin(a)]);
+      }
+      const wallRuns = [...facing(outer), ...facing(inner)];
+      return {
+        top: `M ${line(outer.map(at(tall)))} Z M ${line(inner.map(at(tall)))} Z`,
+        walls: tall < 0.3 ? [] : wallRuns.map((run) => ({
+          d: `M ${line(run.map(at(tall + 0.5)))} L ${line([...run].reverse().map(at(0)))} Z`,
+          y: run.reduce((sum, p) => sum + p[1], 0) / run.length,
+        })),
+        fullRing: true,
+      };
+    }
+    const pts = outline(s0 + turn, s1 + turn, ri, ro, mix(ROUND, t));
+    if (!pts.length) return { top: "", walls: [] as { d: string; y: number }[], fullRing: false };
     return {
       top: `M ${line(pts.map(at(tall)))} Z`,
       walls: tall < 0.3 ? [] : facing(pts).map((run) => ({
         d: `M ${line(run.map(at(tall + 0.5)))} L ${line([...run].reverse().map(at(0)))} Z`,
         y: run.reduce((sum, p) => sum + p[1], 0) / run.length,
       })),
+      fullRing: false,
     };
   };
 
@@ -440,11 +464,11 @@ export function BudgetDonut({
       <div className="bdg-plot" style={{ height: H }} onPointerLeave={() => point(null)} onClick={() => sel !== null && pick(null)}>
         <svg width={PLOT} height={H} viewBox={`0 0 ${PLOT} ${H}`} aria-hidden="true">
           {walls.map(({ i, k, d }) => <path key={`w${i}${k}`} className="bdg-wall" d={d} {...sliceProps(i)} />)}
-          {rest.map((i) => all[i].top && <path key={`t${i}`} className="bdg-top" d={all[i].top} {...sliceProps(i)} />)}
+          {rest.map((i) => all[i].top && <path key={`t${i}`} className="bdg-top" fillRule={all[i].fullRing ? "evenodd" : undefined} d={all[i].top} {...sliceProps(i)} />)}
           {last !== null && (
             <g>
               {all[last].walls.map((w, k) => <path key={k} className="bdg-wall" d={w.d} {...sliceProps(last)} />)}
-              {all[last].top && <path className="bdg-top" d={all[last].top} {...sliceProps(last)} />}
+              {all[last].top && <path className="bdg-top" fillRule={all[last].fullRing ? "evenodd" : undefined} d={all[last].top} {...sliceProps(last)} />}
             </g>
           )}
         </svg>

@@ -1,6 +1,6 @@
 import type { DeviceProfile, LedgerPreferences, LedgerRecord, QuickLinksState, ScreenState } from "./types";
 
-export const APP_VERSION = process.env.NEXT_PUBLIC_OW_VERSION || "2.1";
+export const APP_VERSION = process.env.NEXT_PUBLIC_OW_VERSION || "2.2";
 export const DRAFT_STORE_KEY = "openwalley-local-ledger-v1";
 export const PROFILE_KEY = `${DRAFT_STORE_KEY}-profile`;
 export const PREFERENCE_KEY = `${DRAFT_STORE_KEY}-preferences`;
@@ -177,6 +177,11 @@ export function formatMoney(cents: number, currency?: string, masked = false): s
     maximumFractionDigits: 2,
   });
   return currency ? `${formatted} ${currency}` : formatted;
+}
+
+export function formatBalance(cents: number, currency?: string, masked = false): string {
+  if (masked) return "****";
+  return `${cents < 0 ? "−" : ""}${formatMoney(cents, currency)}`;
 }
 
 export function formatSignedMoney(record: LedgerRecord, currency: string, masked = false): string {

@@ -8,7 +8,7 @@ import { CATEGORY_GROUPS, INCOME_CATEGORIES } from "@/lib/categories";
 import { registerOverlay } from "@/lib/overlay-stack";
 import { receiptStore } from "@/lib/receipts";
 import { parseBankSms, parseReceiptOcrText, parseVoiceEntry } from "@/lib/smart-ledger";
-import { localIsoDateTime, newRecordId, playSaveSound, readLedger, recordStamp, saveLedger } from "@/lib/storage";
+import { isNativeCapacitor, localIsoDateTime, newRecordId, playSaveSound, readLedger, recordStamp, saveLedger } from "@/lib/storage";
 import type { LedgerRecord, RecordCategory } from "@/lib/types";
 import { useAppState } from "./AppProviders";
 
@@ -78,6 +78,7 @@ export function RecordEntryDialog({
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
   const recRef = useRef<any>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const receiptInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -119,7 +120,35 @@ export function RecordEntryDialog({
     [preferences.accounts],
   );
 
-  const startVoice = useCallback(() => {
+  const startVoice = useCallback(async () => {
+    const nativeSpeech = isNativeCapacitor() ? (window as any).Capacitor?.Plugins?.NativeSpeech : null;
+    if (nativeSpeech?.listen) {
+      stopVoice();
+      setSmartOpen(true);
+      setListening(true);
+      setSmartStatus("Opening Android voice input…");
+      try {
+        const res = await nativeSpeech.listen({
+          prompt: "Say e.g. coffee 650 cash",
+          language: navigator.language || "en-US",
+        });
+        const transcript = String(res?.text || "").trim();
+        if (transcript) {
+          const parsed = parseVoiceEntry(transcript, preferences.accounts);
+          applyParsed(parsed, `Heard "${transcript}"`);
+        } else if (res?.cancelled) {
+          setSmartStatus("Voice input cancelled.");
+        } else {
+          setSmartStatus("No speech heard. Try again or type the amount.");
+        }
+      } catch (err: any) {
+        setSmartStatus(err?.message || "Speech recognition is unavailable on this device.");
+      } finally {
+        setListening(false);
+      }
+      return;
+    }
+
     const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRec) {
       setSmartOpen(true);
@@ -129,7 +158,7 @@ export function RecordEntryDialog({
     stopVoice();
     try {
       const rec = new SpeechRec();
-      rec.lang = "en-US";
+      rec.lang = navigator.language || "en-US";
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       recRef.current = rec;
@@ -263,7 +292,7 @@ export function RecordEntryDialog({
       }
       if (autoStartReceipt) {
         setSmartOpen(true);
-        setSmartStatus("Tap \"Scan receipt\" to photograph or pick a receipt image.");
+        setSmartStatus("Tap Take photo to open the camera, or Pick image for a saved receipt.");
       }
     }
   }, [isOpen, editing, initialMode, initialDraft, initialOpenSms, autoStartVoice, autoStartReceipt, preferences.accounts, startVoice, stopVoice]);
@@ -420,7 +449,7 @@ export function RecordEntryDialog({
                       disabled={ocrBusy}
                       onClick={() => {
                         setSmartOpen(true);
-                        receiptInputRef.current?.click();
+                        cameraInputRef.current?.click();
                       }}
                     >
                       <ScanText size={14} strokeWidth={2} />
@@ -478,7 +507,24 @@ export function RecordEntryDialog({
                       </button>
                       <label className="ow-btn ow-btn-secondary" style={{ cursor: ocrBusy ? "wait" : "pointer" }}>
                         <ScanText size={16} />
-                        {ocrBusy ? `Scanning ${ocrPct}%…` : "Scan receipt"}
+                        {ocrBusy ? `Scanning ${ocrPct}%…` : "Take photo"}
+                        <input
+                          ref={cameraInputRef}
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          hidden
+                          disabled={ocrBusy}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = "";
+                            if (f) void handleReceiptFile(f, true);
+                          }}
+                        />
+                      </label>
+                      <label className="ow-btn ow-btn-secondary" style={{ cursor: ocrBusy ? "wait" : "pointer" }}>
+                        <ScanText size={16} />
+                        {ocrBusy ? `Scanning ${ocrPct}%…` : "Pick image"}
                         <input
                           ref={receiptInputRef}
                           type="file"
@@ -487,6 +533,7 @@ export function RecordEntryDialog({
                           disabled={ocrBusy}
                           onChange={(e) => {
                             const f = e.target.files?.[0];
+                            e.target.value = "";
                             if (f) void handleReceiptFile(f, true);
                           }}
                         />
@@ -584,6 +631,7 @@ export function RecordEntryDialog({
                       accept="image/*"
                       onChange={async (e) => {
                         const file = e.target.files?.[0];
+                        e.target.value = "";
                         if (file) await handleReceiptFile(file, false);
                       }}
                     />

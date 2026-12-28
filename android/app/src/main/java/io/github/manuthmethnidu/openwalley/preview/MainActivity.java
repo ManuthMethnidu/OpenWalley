@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle state) {
         registerPlugin(LedgerExport.class);
         registerPlugin(NativeAuth.class);
+        registerPlugin(NativeSpeech.class);
         super.onCreate(state);
     }
 }

@@ -24,6 +24,7 @@ import { detectSubscriptions } from "@/lib/smart-ledger";
 import {
   computeBalances,
   DRAFT_STORE_KEY,
+  formatBalance,
   formatMoney,
   LOANS_PREFIX,
   localIsoDate,
@@ -187,7 +188,7 @@ export function AccountsScreen({ initialDetail = false }: { initialDetail?: bool
         <section className="ow-surface-card" style={{ display: "grid", gap: 4 }}>
           <span className="ow-muted" style={{ fontSize: 13 }}>{selected} · Today</span>
           <strong className="ow-tabular" style={{ font: "650 32px/1.1 var(--heading)" }}>
-            {masked ? "****" : formatMoney(bal, preferences.currency)}
+            {masked ? "****" : formatBalance(bal, preferences.currency)}
           </strong>
         </section>
 
@@ -261,7 +262,7 @@ export function AccountsScreen({ initialDetail = false }: { initialDetail?: bool
           {accRecords.slice(0, 6).map((r) => (
             <div key={r.id} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid var(--rule)", gap: 10 }}>
               <span>{r.title}</span>
-              <strong className="ow-tabular">{masked ? "****" : formatMoney(r.destination === selected ? -r.cents : r.cents, preferences.currency)}</strong>
+              <strong className="ow-tabular">{masked ? "****" : formatBalance(r.destination === selected ? -r.cents : r.cents, preferences.currency)}</strong>
             </div>
           ))}
         </section>
@@ -283,7 +284,7 @@ export function AccountsScreen({ initialDetail = false }: { initialDetail?: bool
             }}
           >
             <strong>{acc}</strong>
-            <span className="ow-tabular ow-muted">{masked ? "****" : formatMoney(balances[acc] || 0, preferences.currency)}</span>
+            <span className="ow-tabular ow-muted">{masked ? "****" : formatBalance(balances[acc] || 0, preferences.currency)}</span>
           </button>
         ))}
       </div>
@@ -554,9 +555,9 @@ export function BudgetsScreen() {
             const ev = evaluateBudget(b.fields, records);
             return (
               <div key={b.title} className="ow-page-card" style={{ display: "grid", gap: 12 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                  <div>
-                    <strong style={{ fontSize: 18 }}>{b.title}</strong>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                  <div style={{ minWidth: 0, flex: "1 1 160px" }}>
+                    <strong style={{ fontSize: 18, overflowWrap: "anywhere" }}>{b.title}</strong>
                     <div className="ow-muted" style={{ fontSize: 13 }}>
                       {b.fields.Period || "Monthly"} · {masked ? "****" : `${formatMoney(ev.spent)} of ${formatMoney(ev.limit)} ${preferences.currency}`}
                     </div>
@@ -958,9 +959,9 @@ export function StatisticsScreen({ initialTab = "Spending" }: { initialTab?: str
         lowLabel: `Low ${formatMoney(Math.round(Math.min(...vals) * 100), preferences.currency)}`,
         highLabel: `High ${formatMoney(Math.round(Math.max(...vals) * 100), preferences.currency)}`,
       };
-      heading = `${formatMoney(totalAssets, preferences.currency)}`;
+      heading = `${formatBalance(totalAssets, preferences.currency)}`;
       subheading = `${periodText} · Balance over time`;
-      rows = accountRows.slice(0, 3).map(([a, v]) => [a, formatMoney(v, preferences.currency)]);
+      rows = accountRows.slice(0, 3).map(([a, v]) => [a, formatBalance(v, preferences.currency)]);
     }
 
     if (tab === "Outlook" && !chart) {
@@ -1026,7 +1027,7 @@ export function StatisticsScreen({ initialTab = "Spending" }: { initialTab?: str
           <section className="ow-surface-card" style={{ display: "grid", gap: 4 }}>
             <span className="ow-muted" style={{ fontSize: 13 }}>{tab === "Assets" ? "Net assets today" : "Total balance"}</span>
             <strong className="ow-tabular" style={{ font: "650 32px/1.1 var(--heading)" }}>
-              {masked ? "****" : formatMoney(totalAssets, preferences.currency)}
+              {masked ? "****" : formatBalance(totalAssets, preferences.currency)}
             </strong>
           </section>
           {series.length > 0 && <BklitBalanceChart points={series} currency={preferences.currency} masked={masked} />}
@@ -1067,7 +1068,7 @@ export function StatisticsScreen({ initialTab = "Spending" }: { initialTab?: str
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <strong className="ow-tabular" style={{ fontSize: 14 }}>
-                        {masked ? "****" : formatMoney(snap.cents, snap.currency)}
+                        {masked ? "****" : formatBalance(snap.cents, snap.currency)}
                       </strong>
                       <button
                         type="button"

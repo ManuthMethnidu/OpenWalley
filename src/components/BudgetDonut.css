@@ -13,7 +13,9 @@
   --mute: color-mix(in srgb, var(--on) 56%, var(--sl));
   box-sizing: border-box;
   width: 100%;
+  min-width: 0;
   max-width: 100%;
+  overflow: hidden;
   padding: 20px;
   border-radius: 16px;
   background: var(--sl);
@@ -304,6 +306,24 @@
   padding: 28px 12px;
   color: var(--mute);
   font-size: 14px;
+}
+
+@media (max-width: 360px) {
+  .bdg {
+    padding: 14px;
+  }
+  .bdg-title {
+    font-size: 16px;
+    white-space: normal;
+  }
+  .bdg-seg-group {
+    gap: 4px;
+  }
+  .bdg-seg-opt {
+    min-width: 34px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

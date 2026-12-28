@@ -239,7 +239,7 @@ export function SettingsWorkbench() {
   };
 
   return (
-    <div style={{ display: "grid", gap: 22 }}>
+    <div style={{ display: "grid", gap: 22, minWidth: 0 }}>
       <section className="ow-surface-card" style={{ display: "grid", gap: 16 }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 14 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
@@ -291,7 +291,7 @@ export function SettingsWorkbench() {
       </section>
 
       <div className="ow-settings-grid">
-        <aside style={{ display: "grid", gap: 20 }}>
+        <aside style={{ display: "grid", gap: 20, minWidth: 0 }}>
           <section style={{ display: "grid", gap: 10 }}>
             <h2 style={{ margin: 0, font: "650 18px var(--heading)" }}>This device</h2>
             <p className="ow-muted" style={{ margin: 0, fontSize: 13 }}>Preferences stored only in this browser.</p>
@@ -329,7 +329,7 @@ export function SettingsWorkbench() {
           </section>
         </aside>
 
-        <div style={{ display: "grid", gap: 24 }}>
+        <div style={{ display: "grid", gap: 24, minWidth: 0 }}>
           <section style={{ display: "grid", gap: 6 }}>
             <h2 style={{ margin: 0, font: "650 18px var(--heading)" }}>Ledger &amp; automation</h2>
             <p className="ow-muted" style={{ margin: 0, fontSize: 13 }}>Accounts, currencies, categories, and automatic rules.</p>
