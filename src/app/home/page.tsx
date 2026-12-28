@@ -60,6 +60,7 @@ export default function HomePage() {
   const [entryOpen, setEntryOpen] = useState(false);
   const [entryOpenSms, setEntryOpenSms] = useState(false);
   const [entryAutoVoice, setEntryAutoVoice] = useState(false);
+  const [entryAutoReceipt, setEntryAutoReceipt] = useState(false);
   const [editingRecord, setEditingRecord] = useState<LedgerRecord | null>(null);
   const [draftTemplate, setDraftTemplate] = useState<any>(null);
   const [detailRecord, setDetailRecord] = useState<LedgerRecord | null>(null);
@@ -588,6 +589,15 @@ export default function HomePage() {
           setEditingRecord(null);
           setEntryOpenSms(false);
           setEntryAutoVoice(false);
+          setEntryAutoReceipt(false);
+          setDraftTemplate(null);
+          setEntryOpen(true);
+        }}
+        onScanReceipt={() => {
+          setEditingRecord(null);
+          setEntryOpenSms(false);
+          setEntryAutoVoice(false);
+          setEntryAutoReceipt(true);
           setDraftTemplate(null);
           setEntryOpen(true);
         }}
@@ -595,6 +605,7 @@ export default function HomePage() {
           setEditingRecord(null);
           setEntryOpenSms(false);
           setEntryAutoVoice(true);
+          setEntryAutoReceipt(false);
           setDraftTemplate(null);
           setEntryOpen(true);
         }}
@@ -602,6 +613,7 @@ export default function HomePage() {
           setEditingRecord(null);
           setEntryOpenSms(true);
           setEntryAutoVoice(false);
+          setEntryAutoReceipt(false);
           setDraftTemplate(null);
           setEntryOpen(true);
         }}
@@ -626,11 +638,13 @@ export default function HomePage() {
           setEntryOpen(false);
           setEntryOpenSms(false);
           setEntryAutoVoice(false);
+          setEntryAutoReceipt(false);
         }}
         editing={editingRecord}
         initialDraft={draftTemplate}
         initialOpenSms={entryOpenSms}
         autoStartVoice={entryAutoVoice}
+        autoStartReceipt={entryAutoReceipt}
         onSaved={(msg) => setStatus(msg)}
       />
 

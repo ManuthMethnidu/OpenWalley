@@ -2,7 +2,7 @@
 .ow-ob-header {
   display: flex;
   justify-content: center;
-  padding: 20px clamp(16px, 4vw, 48px) 0;
+  padding: calc(20px + var(--ow-safe-top, 0px)) calc(clamp(16px, 4vw, 48px) + var(--ow-safe-right, 0px)) 0 calc(clamp(16px, 4vw, 48px) + var(--ow-safe-left, 0px));
 }
 .ow-ob-wordmark {
   font: 650 28px var(--heading);
@@ -53,7 +53,7 @@
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: clamp(24px, 8vh, 64px) 24px max(24px, env(safe-area-inset-bottom));
+  padding: clamp(24px, 8vh, 64px) calc(24px + var(--ow-safe-right, 0px)) max(24px, calc(16px + var(--ow-safe-bottom, 0px))) calc(24px + var(--ow-safe-left, 0px));
 }
 .setup.setup-tour {
   padding-top: 0;

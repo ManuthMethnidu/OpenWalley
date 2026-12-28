@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { registerOverlay } from "@/lib/overlay-stack";
 import { receiptStore } from "@/lib/receipts";
 import { renderSummaryCardCanvas } from "@/lib/share-card";
 import { formatMoney, formatSignedMoney, localIsoDate, readLedger, recordStamp, saveLedger, saveScreenState } from "@/lib/storage";
@@ -37,6 +38,14 @@ export function RecordDetailDialog({
   const [splitErr, setSplitErr] = useState("");
   const [customShareCard, setCustomShareCard] = useState<{ heading: string; subheading: string; badge: string; rows: [string, string][] } | null>(null);
   const canvasHost = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!record) return;
+    return registerOverlay(() => {
+      if (mode === "share" || mode === "split") setMode("detail");
+      else onClose();
+    });
+  }, [record, mode, onClose]);
 
   useEffect(() => {
     setMode("detail");

@@ -61,6 +61,7 @@ export default function ScreensPage() {
   const [entryOpen, setEntryOpen] = useState(false);
   const [entryOpenSms, setEntryOpenSms] = useState(false);
   const [entryAutoVoice, setEntryAutoVoice] = useState(false);
+  const [entryAutoReceipt, setEntryAutoReceipt] = useState(false);
 
   useEffect(() => {
     const sync = () => {
@@ -190,16 +191,25 @@ export default function ScreensPage() {
         onNewRecord={() => {
           setEntryOpenSms(false);
           setEntryAutoVoice(false);
+          setEntryAutoReceipt(false);
+          setEntryOpen(true);
+        }}
+        onScanReceipt={() => {
+          setEntryOpenSms(false);
+          setEntryAutoVoice(false);
+          setEntryAutoReceipt(true);
           setEntryOpen(true);
         }}
         onVoiceAdd={() => {
           setEntryOpenSms(false);
           setEntryAutoVoice(true);
+          setEntryAutoReceipt(false);
           setEntryOpen(true);
         }}
         onPasteSms={() => {
           setEntryOpenSms(true);
           setEntryAutoVoice(false);
+          setEntryAutoReceipt(false);
           setEntryOpen(true);
         }}
       />
@@ -209,9 +219,11 @@ export default function ScreensPage() {
           setEntryOpen(false);
           setEntryOpenSms(false);
           setEntryAutoVoice(false);
+          setEntryAutoReceipt(false);
         }}
         initialOpenSms={entryOpenSms}
         autoStartVoice={entryAutoVoice}
+        autoStartReceipt={entryAutoReceipt}
       />
     </>
   );

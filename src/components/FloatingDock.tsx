@@ -12,8 +12,10 @@ import {
   PenLine,
   Plus,
   ReceiptText,
+  ScanText,
   Settings,
 } from "lucide-react";
+import { registerOverlay } from "@/lib/overlay-stack";
 import { GlassSurface } from "./GlassSurface";
 import { useAppState } from "./AppProviders";
 
@@ -32,6 +34,7 @@ export function FloatingDock({
   onUseTemplate,
   onVoiceAdd,
   onPasteSms,
+  onScanReceipt,
 }: {
   active?: "home" | "records" | "stats" | "settings" | "none";
   onRecordsClick?: () => void;
@@ -39,17 +42,14 @@ export function FloatingDock({
   onUseTemplate?: (t: any) => void;
   onVoiceAdd?: () => void;
   onPasteSms?: () => void;
+  onScanReceipt?: () => void;
 }) {
   const { screenState } = useAppState();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return registerOverlay(() => setOpen(false));
   }, [open]);
 
   const templates = screenState.collections?.templates || [];
@@ -67,6 +67,18 @@ export function FloatingDock({
             style={{ transformOrigin: "bottom center" }}
           >
             <GlassSurface className="ow-fab-menu">
+              {onScanReceipt && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    onScanReceipt();
+                  }}
+                >
+                  <ScanText size={16} strokeWidth={1.75} />
+                  <span>Scan receipt (OCR)</span>
+                </button>
+              )}
               {onVoiceAdd && (
                 <button
                   type="button"

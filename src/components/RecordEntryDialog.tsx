@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Mic, MicOff, ScanText, Sparkles } from "lucide-react";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { CATEGORY_GROUPS, INCOME_CATEGORIES } from "@/lib/categories";
+import { registerOverlay } from "@/lib/overlay-stack";
 import { receiptStore } from "@/lib/receipts";
 import { parseBankSms, parseReceiptOcrText, parseVoiceEntry } from "@/lib/smart-ledger";
 import { localIsoDateTime, newRecordId, playSaveSound, readLedger, recordStamp, saveLedger } from "@/lib/storage";
@@ -32,6 +33,7 @@ export function RecordEntryDialog({
   initialDraft,
   initialOpenSms = false,
   autoStartVoice = false,
+  autoStartReceipt = false,
   onSaved,
 }: {
   isOpen: boolean;
@@ -52,6 +54,7 @@ export function RecordEntryDialog({
   } | null;
   initialOpenSms?: boolean;
   autoStartVoice?: boolean;
+  autoStartReceipt?: boolean;
   onSaved?: (msg: string) => void;
 }) {
   const { preferences, cacheCount } = useAppState();
@@ -75,6 +78,12 @@ export function RecordEntryDialog({
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
   const recRef = useRef<any>(null);
+  const receiptInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    return registerOverlay(onClose);
+  }, [isOpen, onClose]);
 
   const stopVoice = useCallback(() => {
     try {
@@ -168,7 +177,8 @@ export function RecordEntryDialog({
     if (runOcr) {
       setOcrBusy(true);
       setOcrPct(0);
-      setSmartStatus("Loading offline OCR engine…");
+      setSmartOpen(true);
+      setSmartStatus("Loading OCR engine (first scan downloads ~10 MB model, cached offline after)…");
       let worker: any = null;
       try {
         const { createWorker } = await import("tesseract.js");
@@ -251,8 +261,12 @@ export function RecordEntryDialog({
       if (autoStartVoice) {
         window.setTimeout(() => startVoice(), 180);
       }
+      if (autoStartReceipt) {
+        setSmartOpen(true);
+        setSmartStatus("Tap \"Scan receipt\" to photograph or pick a receipt image.");
+      }
     }
-  }, [isOpen, editing, initialMode, initialDraft, initialOpenSms, autoStartVoice, preferences.accounts, startVoice, stopVoice]);
+  }, [isOpen, editing, initialMode, initialDraft, initialOpenSms, autoStartVoice, autoStartReceipt, preferences.accounts, startVoice, stopVoice]);
 
   const accountChoices = [...preferences.accounts];
   if (editing && !accountChoices.includes(editing.account)) accountChoices.push(editing.account);
@@ -398,6 +412,21 @@ export function RecordEntryDialog({
 
               {kind !== "Transfer" && editing?.category !== "Opening" && (
                 <div className="ow-scroll-row" role="group" aria-label="Quick category">
+                  {!editing && (
+                    <button
+                      type="button"
+                      className="ow-chip"
+                      style={{ gap: 5, fontWeight: 600 }}
+                      disabled={ocrBusy}
+                      onClick={() => {
+                        setSmartOpen(true);
+                        receiptInputRef.current?.click();
+                      }}
+                    >
+                      <ScanText size={14} strokeWidth={2} />
+                      {ocrBusy ? `OCR ${ocrPct}%` : "Scan receipt"}
+                    </button>
+                  )}
                   {(kind === "Income"
                     ? ["Salary", "Refund", "Bonus"]
                     : ["Groceries", "Bar, cafe", "Public transport", "Utilities"]
@@ -451,6 +480,7 @@ export function RecordEntryDialog({
                         <ScanText size={16} />
                         {ocrBusy ? `Scanning ${ocrPct}%…` : "Scan receipt"}
                         <input
+                          ref={receiptInputRef}
                           type="file"
                           accept="image/*"
                           hidden

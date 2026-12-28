@@ -60,6 +60,10 @@
   --ow-ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ow-fast: 140ms;
   --ow-med: 260ms;
+  --ow-safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --ow-safe-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --ow-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --ow-safe-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
   --ow-tap: 44px;
 }
 
@@ -134,7 +138,6 @@ body {
   color: var(--ink);
   font-family: var(--body);
   font-variant-numeric: tabular-nums;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   touch-action: manipulation;
 }
 
@@ -161,7 +164,7 @@ body {
   top: 0;
   z-index: 25;
   width: 100%;
-  padding: 12px clamp(12px, 3.5vw, 32px) 6px;
+  padding: calc(10px + var(--ow-safe-top)) calc(clamp(12px, 3.5vw, 32px) + var(--ow-safe-right)) 6px calc(clamp(12px, 3.5vw, 32px) + var(--ow-safe-left));
   pointer-events: none;
 }
 .ow-header-inner {
@@ -289,7 +292,7 @@ body {
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: clamp(14px, 3vw, 24px) clamp(14px, 3.5vw, 32px) 118px;
+  padding: clamp(14px, 3vw, 24px) calc(clamp(14px, 3.5vw, 32px) + var(--ow-safe-right)) calc(118px + var(--ow-safe-bottom)) calc(clamp(14px, 3.5vw, 32px) + var(--ow-safe-left));
 }
 .ow-main-narrow {
   max-width: 720px;
@@ -299,7 +302,7 @@ body {
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 20px clamp(14px, 3.5vw, 32px) calc(108px + env(safe-area-inset-bottom));
+  padding: 20px calc(clamp(14px, 3.5vw, 32px) + var(--ow-safe-right)) calc(108px + var(--ow-safe-bottom)) calc(clamp(14px, 3.5vw, 32px) + var(--ow-safe-left));
   border-top: 1px solid var(--rule);
   display: flex;
   flex-wrap: wrap;
@@ -697,11 +700,11 @@ body {
   z-index: 35;
   left: 0;
   right: 0;
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  bottom: calc(14px + var(--ow-safe-bottom));
   display: grid;
   justify-items: center;
   gap: 10px;
-  padding-inline: 14px;
+  padding-inline: calc(14px + var(--ow-safe-left)) calc(14px + var(--ow-safe-right));
   pointer-events: none;
 }
 .ow-dock {
@@ -827,7 +830,7 @@ body {
   -webkit-backdrop-filter: blur(6px);
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: calc(16px + var(--ow-safe-top)) calc(16px + var(--ow-safe-right)) calc(16px + var(--ow-safe-bottom)) calc(16px + var(--ow-safe-left));
 }
 .ow-dialog-panel {
   width: min(440px, 100%);
@@ -872,13 +875,13 @@ body {
 @media (max-width: 639px) {
   .ow-dialog-backdrop.ow-sheet-backdrop {
     place-items: end center;
-    padding: 12px 0 0;
+    padding: calc(12px + var(--ow-safe-top)) var(--ow-safe-right) 0 var(--ow-safe-left);
   }
   .ow-dialog-backdrop.ow-sheet-backdrop .ow-dialog-panel {
     width: 100%;
-    max-height: 92dvh;
+    max-height: calc(100dvh - 44px - var(--ow-safe-top));
     border-radius: 24px 24px 0 0;
-    padding: 12px 18px calc(22px + env(safe-area-inset-bottom));
+    padding: 12px 18px calc(22px + var(--ow-safe-bottom));
   }
   .ow-sheet-handle {
     display: block;
@@ -977,7 +980,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 20;
-  padding: 16px clamp(14px, 4vw, 32px) 8px;
+  padding: calc(14px + var(--ow-safe-top)) calc(clamp(14px, 4vw, 32px) + var(--ow-safe-right)) 8px calc(clamp(14px, 4vw, 32px) + var(--ow-safe-left));
 }
 .ow-landing-nav {
   max-width: 780px;

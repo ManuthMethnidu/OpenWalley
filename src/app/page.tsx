@@ -7,6 +7,7 @@ import { LandingHero } from "@/components/LandingHero";
 import { importAccounts, parseImportedRecords } from "@/lib/import-records";
 import {
   DRAFT_STORE_KEY,
+  isNativeCapacitor,
   isSyncAvailable,
   loadPreferences,
   loadProfile,
@@ -192,57 +193,84 @@ export default function OnboardingPage() {
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const tourParam = params.get("tour");
-    const requested = Number(tourParam);
-    const isReplay = Number.isInteger(requested) && requested >= 1 && requested <= 7;
-    const setupProfile = params.get("setup") === "profile";
-    const prefs = loadPreferences();
-    setCurrency(prefs.currency || "LKR");
-    setCurrencyLocked(Boolean(localStorage.getItem(PREFERENCE_KEY) && localStorage.getItem(SYNC_EMAIL_KEY)));
-    setSyncOk(isSyncAvailable());
-    setReplay(isReplay);
+    const syncRoute = () => {
+      const params = new URLSearchParams(location.search);
+      const tourParam = params.get("tour");
+      const requested = Number(tourParam);
+      const isReplay = Number.isInteger(requested) && requested >= 1 && requested <= 7;
+      const setupProfile = params.get("setup") === "profile";
+      const prefs = loadPreferences();
+      setCurrency(prefs.currency || "LKR");
+      setCurrencyLocked(Boolean(localStorage.getItem(PREFERENCE_KEY) && localStorage.getItem(SYNC_EMAIL_KEY)));
+      setSyncOk(isSyncAvailable());
+      setReplay(isReplay);
 
-    const existing =
-      localStorage.getItem(SETUP_COMPLETE_KEY) ||
-      localStorage.getItem(DRAFT_STORE_KEY) ||
-      localStorage.getItem(SYNC_EMAIL_KEY);
-    setHasExistingLedger(Boolean(loadProfile() || existing));
+      const existing =
+        localStorage.getItem(SETUP_COMPLETE_KEY) ||
+        localStorage.getItem(DRAFT_STORE_KEY) ||
+        localStorage.getItem(SYNC_EMAIL_KEY);
+      const hasLedger = Boolean(loadProfile() || existing);
+      setHasExistingLedger(hasLedger);
 
-    if (setupProfile || (!isReplay && !loadProfile() && localStorage.getItem(PROFILE_PENDING_KEY))) {
-      if (loadProfile()) {
-        router.replace("/home");
+      if (setupProfile || (!isReplay && !loadProfile() && localStorage.getItem(PROFILE_PENDING_KEY))) {
+        if (loadProfile()) {
+          location.replace("/home.html");
+          return;
+        }
+        snapshotRef.current = localStorage.getItem(DRAFT_STORE_KEY);
+        prevRowsRef.current = snapshotRef.current ? readLedger() : [];
+        setStep("profile");
+        setReady(true);
         return;
       }
-      snapshotRef.current = localStorage.getItem(DRAFT_STORE_KEY);
-      prevRowsRef.current = snapshotRef.current ? readLedger() : [];
-      setStep("profile");
-      setReady(true);
-      return;
-    }
 
-    if (requested === 7) {
-      setStep("welcome");
-      setReady(true);
-      return;
-    }
+      if (requested === 7) {
+        setStep("welcome");
+        setReady(true);
+        return;
+      }
 
-    if (isReplay) {
-      setSlide(Math.max(0, Math.min(SLIDES.length - 1, requested - 1)));
-      setStep("tour");
-      const shouldPlayIntro =
-        tourParam === "1" &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-        typeof Element !== "undefined" &&
-        typeof Element.prototype.animate === "function";
-      if (shouldPlayIntro) setIntroActive(true);
-      setReady(true);
-      return;
-    }
+      if (isReplay) {
+        setSlide(Math.max(0, Math.min(SLIDES.length - 1, requested - 1)));
+        setStep("tour");
+        const shouldPlayIntro =
+          tourParam === "1" &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+          typeof Element !== "undefined" &&
+          typeof Element.prototype.animate === "function";
+        if (shouldPlayIntro) setIntroActive(true);
+        setReady(true);
+        return;
+      }
 
-    // Concept 4: Render the public Hero Landing page on `/` by default (installed PWAs open `/home.html` directly).
-    setStep("landing");
-    setReady(true);
+      // Inside native APK/IPA, never show the public web marketing landing page.
+      // Returning users jump straight to /home.html (replacing `/` so Back exits cleanly);
+      // brand-new users start directly in the 6-slide onboarding tour.
+      if (isNativeCapacitor()) {
+        if (hasLedger) {
+          location.replace("/home.html");
+          return;
+        }
+        setSlide(0);
+        setStep("tour");
+        if (
+          !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+          typeof Element !== "undefined" &&
+          typeof Element.prototype.animate === "function"
+        ) {
+          setIntroActive(true);
+        }
+        setReady(true);
+        return;
+      }
+
+      // Concept 4: Render the public Hero Landing page on web `/` by default.
+      setStep("landing");
+      setReady(true);
+    };
+    syncRoute();
+    window.addEventListener("popstate", syncRoute);
+    return () => window.removeEventListener("popstate", syncRoute);
   }, [router]);
 
   // Run the exact 2850ms Web Animations API brand intro matching design/brand-intro.js
@@ -750,28 +778,32 @@ export default function OnboardingPage() {
           <section className="ow-ob-step">
             <h2 ref={headingRef} tabIndex={-1}>Your ledger is ready</h2>
             <p>{readyName}, your ledger is ready on this device.</p>
-            <Link
+            <a
               className="ow-ob-primary"
-              href="/home#add-record"
-              onClick={() => {
+              href="/home.html#add-record"
+              onClick={(e) => {
+                e.preventDefault();
                 try {
                   sessionStorage.setItem("ow-enter-home", "1");
                 } catch {}
+                location.replace("/home.html#add-record");
               }}
             >
               Add your first record
-            </Link>
-            <Link
+            </a>
+            <a
               className="ow-ob-secondary"
-              href="/home"
-              onClick={() => {
+              href="/home.html"
+              onClick={(e) => {
+                e.preventDefault();
                 try {
                   sessionStorage.setItem("ow-enter-home", "1");
                 } catch {}
+                location.replace("/home.html");
               }}
             >
               Open Home
-            </Link>
+            </a>
             {syncOk && (
               <Link className="ow-ob-secondary" href="/sync">
                 Set up device sync

@@ -5,21 +5,22 @@ import type { CollectionItem } from "./types";
    When running inside a browser or before plugins are installed on Android/iOS,
    every helper degrades cleanly with zero runtime errors. */
 
-async function getPlugin<T = any>(name: string, loader: () => Promise<any>): Promise<T | null> {
-  if (!isNativeCapacitor()) return null;
+// Return wrapped in a plain object so JS async/await never probes `.then()` on a Capacitor Proxy.
+async function getPlugin<T = any>(name: string, loader: () => Promise<any>): Promise<{ instance: T | null }> {
+  if (!isNativeCapacitor()) return { instance: null };
   const globalPlugin = (window as any).Capacitor?.Plugins?.[name] as T | undefined;
-  if (globalPlugin) return globalPlugin;
+  if (globalPlugin) return { instance: globalPlugin };
   try {
     const mod = await loader();
-    return (mod?.[name] as T) || null;
+    return { instance: (mod?.[name] as T) || null };
   } catch {
-    return null;
+    return { instance: null };
   }
 }
 
 /* 1. Local Notifications (@capacitor/local-notifications) */
 export async function syncLocalPaymentReminders(payments: CollectionItem[]): Promise<number> {
-  const ln = await getPlugin("LocalNotifications", () => import("@capacitor/local-notifications"));
+  const { instance: ln } = await getPlugin("LocalNotifications", () => import("@capacitor/local-notifications"));
   if (!ln?.schedule) return 0;
   try {
     const perm = await ln.requestPermissions?.();
@@ -46,7 +47,7 @@ export async function syncLocalPaymentReminders(payments: CollectionItem[]): Pro
 
 /* 2. Native Biometric Unlock (@capgo/capacitor-native-biometric) */
 export async function tryNativeBiometricUnlock(): Promise<{ available: boolean; verified: boolean }> {
-  const bio = await getPlugin("NativeBiometric", () => import("@capgo/capacitor-native-biometric"));
+  const { instance: bio } = await getPlugin("NativeBiometric", () => import("@capgo/capacitor-native-biometric"));
   if (!bio?.isAvailable || !bio?.verifyIdentity) return { available: false, verified: false };
   try {
     const info = await bio.isAvailable();
@@ -68,7 +69,7 @@ export async function writeWidgetSnapshot(data: {
   currency: string;
   updatedAt: string;
 }): Promise<boolean> {
-  const prefs = await getPlugin("Preferences", () => import("@capacitor/preferences"));
+  const { instance: prefs } = await getPlugin("Preferences", () => import("@capacitor/preferences"));
   if (!prefs?.set) return false;
   try {
     await prefs.set({ key: "openwalley_widget_v1", value: JSON.stringify(data) });

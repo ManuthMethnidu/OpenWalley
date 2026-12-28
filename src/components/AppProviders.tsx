@@ -5,6 +5,7 @@ import { MotionConfig } from "framer-motion";
 import { Theme } from "@astryxdesign/core/theme";
 import { themes, defaultThemeSlug } from "../../astryx-themes";
 import { LockGate } from "./LockGate";
+import { closeTopOverlay } from "@/lib/overlay-stack";
 import {
   HIDE_AMOUNTS_KEY,
   SEEN_LAUNCH_HANDOFF_KEY,
@@ -131,10 +132,59 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       } catch {}
     }
 
+    // Native Capacitor Android hardware/gesture Back handler:
+    // 1) Close topmost open popup/modal/menu first.
+    // 2) Step back inside /screens hash routes logically.
+    // 3) Exit cleanly from /home or / instead of bouncing back to onboarding/landing.
+    let removeBack: (() => void) | undefined;
+    if (isNativeCapacitor()) {
+      const handleBack = () => {
+        if (closeTopOverlay()) return;
+        const p = location.pathname;
+        if (p === "/screens" || p === "/screens.html") {
+          const raw = location.hash.replace(/^#/, "");
+          if (!raw || raw === "menu") {
+            location.replace("/home.html");
+            return;
+          }
+          const num = Number(raw);
+          const settingsChildren = [2, 56, 57, 58, 59, 60, 61, 167, 193, 194];
+          if (raw === "quick-links" || settingsChildren.includes(num) || (num >= 5 && num <= 28) || (num >= 39 && num <= 55)) {
+            location.hash = "1";
+          } else if (num === 171) {
+            location.hash = "3";
+          } else {
+            location.hash = "menu";
+          }
+          window.dispatchEvent(new Event("hashchange"));
+          return;
+        }
+        if (p === "/sync" || p === "/sync.html" || p === "/cookies" || p === "/cookies.html" || p === "/system" || p === "/system.html") {
+          location.replace("/home.html");
+          return;
+        }
+        const appPlugin = (window as any).Capacitor?.Plugins?.App;
+        appPlugin?.exitApp?.();
+      };
+      const registerBack = async () => {
+        try {
+          let appPlugin = (window as any).Capacitor?.Plugins?.App;
+          if (!appPlugin) {
+            const mod = await import("@capacitor/app").catch(() => null);
+            appPlugin = mod?.App;
+          }
+          const listener = await appPlugin?.addListener?.("backButton", handleBack);
+          removeBack = () => listener?.remove?.();
+        } catch {}
+      };
+      void registerBack();
+    }
+
     return () => {
       mq.removeEventListener("change", onMq);
       window.removeEventListener("ledgerchange", onChange);
       window.removeEventListener("storage", onChange);
+      removeBack?.();
     };
   }, [refresh]);
 

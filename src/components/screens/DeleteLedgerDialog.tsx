@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { registerOverlay } from "@/lib/overlay-stack";
 import { clearReceipts } from "@/lib/receipts";
 import { clearLocalLedgerKeys } from "@/lib/storage";
 
@@ -15,6 +16,13 @@ export function DeleteLedgerDialog({
   const [confirmText, setConfirmText] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+
+  useEffect(() => {
+    if (!isOpen) return;
+    return registerOverlay(() => {
+      if (!busy) onClose();
+    });
+  }, [isOpen, busy, onClose]);
 
   if (!isOpen) return null;
   const ready = confirmText.trim().toUpperCase() === "DELETE";

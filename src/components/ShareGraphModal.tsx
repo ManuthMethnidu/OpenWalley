@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { registerOverlay } from "@/lib/overlay-stack";
 import { renderSummaryCardCanvas, type SummaryCardSpec } from "@/lib/share-card";
 
 export function ShareGraphModal({
@@ -21,6 +22,11 @@ export function ShareGraphModal({
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState("");
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    return registerOverlay(onClose);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (!isOpen || !spec) return;

@@ -52,7 +52,7 @@ export function LandingHero({
     };
   }, []);
 
-  const appHref = hasLedger ? "/home" : "/?tour=1";
+  const appHref = "/home";
 
   return (
     <div className="ow-landing">
@@ -78,13 +78,24 @@ export function LandingHero({
             >
               {dark ? <Sun size={17} strokeWidth={1.8} /> : <Moon size={17} strokeWidth={1.8} />}
             </button>
-            <Link
-              href={appHref}
-              className="ow-btn ow-btn-primary ow-btn-pill"
-              style={{ minHeight: 36, paddingInline: 14, fontSize: 13 }}
-            >
-              Open app
-            </Link>
+            {hasLedger ? (
+              <Link
+                href={appHref}
+                className="ow-btn ow-btn-primary ow-btn-pill"
+                style={{ minHeight: 36, paddingInline: 14, fontSize: 13 }}
+              >
+                Open app
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="ow-btn ow-btn-primary ow-btn-pill"
+                style={{ minHeight: 36, paddingInline: 14, fontSize: 13 }}
+                onClick={onStartTour}
+              >
+                Open app
+              </button>
+            )}
           </div>
         </nav>
       </div>
@@ -125,9 +136,15 @@ export function LandingHero({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.32, delay: 0.24, ease: [0.2, 0, 0, 1] }}
         >
-          <Link href={appHref} className="ow-btn ow-btn-primary ow-btn-pill" style={{ paddingInline: 22 }}>
-            Open web app
-          </Link>
+          {hasLedger ? (
+            <Link href={appHref} className="ow-btn ow-btn-primary ow-btn-pill" style={{ paddingInline: 22 }}>
+              Open web app
+            </Link>
+          ) : (
+            <button type="button" className="ow-btn ow-btn-primary ow-btn-pill" style={{ paddingInline: 22 }} onClick={onStartTour}>
+              Open web app
+            </button>
+          )}
           <a
             href="https://github.com/ManuthMethnidu/OpenWalley"
             target="_blank"
