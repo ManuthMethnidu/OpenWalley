@@ -1,9 +1,17 @@
-if (location.protocol === 'https:' && !window.Capacitor && location.hostname !== 'localhost') {
-  window.va ||= function () { (window.vaq ||= []).push(arguments); };
-  const insights = document.createElement('script');
-  insights.src = '/_vercel/insights/script.js';
-  document.head.append(insights);
+function loadInsightsIfConsented() {
+  try {
+    if (localStorage.getItem('ow-usage-consent') !== 'yes') return;
+    if (document.querySelector('script[data-ow-insights]')) return;
+    if (location.protocol === 'https:' && !window.Capacitor && location.hostname !== 'localhost') {
+      window.va ||= function () { (window.vaq ||= []).push(arguments); };
+      const insights = document.createElement('script');
+      insights.src = '/_vercel/insights/script.js';
+      insights.dataset.owInsights = '1';
+      document.head.append(insights);
+    }
+  } catch {}
 }
+loadInsightsIfConsented();
 // These display preferences belong to this browser, including when a page is restored by Back.
 const displayPreferences = (() => {
   const deviceTheme = matchMedia('(prefers-color-scheme: dark)');

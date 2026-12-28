@@ -64,7 +64,7 @@ formPage(57,'New currency',[currency(),amount('Rate'),amount('Inverse rate'),fie
 formPage(58,'Notifications',['Balance updates','Reports','Budgets','Planned payments','Goals','Imports','Recurring records'].map(n=>toggle(n,true)),1);
 page(59,'Security');
 formPage(60,'Advanced settings',[toggle('Number format',true),toggle('Allow rate updates')],1);
-formPage(61,'Personal data & privacy',[toggle('Email and messages')],1,{copy:'Receipt photos and local records stay on this device.',actions:[action('Privacy information','#privacy')]});
+formPage(61,'Personal data & privacy',[toggle('Email and messages')],1,{copy:'Receipt photos and local records stay on this device.',actions:[action('Privacy information','#privacy'),action('Delete local ledger','#delete-ledger')]});
 for(const id of [62,63,64,126,184]) listPage(id,'Menu',menuLinks,{variant:({62:'Main navigation',63:'Tools',64:'Appearance',126:'Statistics expanded',184:'Light appearance'})[id],sections:[section('',menuLinks),section('More',[link('Tell a friend',65),link('Follow us',181),link('Onboarding',185)])],appearance:true});
 page(65,'Tell a friend',{hero:'Share OpenWalley',copy:'Share the project name with a friend.',actions:[action('Copy name','#copy'),action('Done',166)]});
 formPage(67,'Export records',[cash(),choice('Type',['All','Expense','Income','Transfer']),field('Payment type','All'),date('From'),date('To'),toggle('Include transfers',true)],62,{actions:[action('CSV','#csv'),action('PDF · print','#print')],saveLabel:'Save preferences'});
@@ -79,7 +79,7 @@ formPage(77,'Add warranty',[nameField(''),choice('Term',['12 months','24 months'
 page(78,'Shopping lists',{hero:'Plan before you shop',actions:[action('Create list',79)],collectionView:'shopping',icon:'basket'});
 formPage(79,'New shopping list',[nameField('')],80,{collection:'shopping'});
 for(const id of [80,81,83]) page(id,'Shopping list',{variant:id===80?'Empty':id===81?'Items':'Checked items',items:true,actions:[action('List options',82),action('All lists',84)]});
-listPage(82,'Shopping list options',[link('Notifications',58),link('Rename list',79),link('Create record','home.html#add-record'),link('Share list','#copy'),link('All lists',84)]);
+listPage(82,'Shopping list options',[link('Notifications',58),link('Rename list',79),link('Create record','home.html#add-record'),link('Share list','#copy'),link('Delete list','#delete-shopping'),link('All lists',84)]);
 listPage(84,'Shopping lists',[link('Weekly shop',81)],{collection:'shopping',actions:[action('New list',79)]});
 const goalTabs=[link('Active',85),link('Paused',94),link('Reached',95)];
 listPage(85,'Goals',[link('Emergency fund · '+currencyCode+' 10,000',86)],{tabs:goalTabs,collection:'goals',actions:[action('New goal',91)]});

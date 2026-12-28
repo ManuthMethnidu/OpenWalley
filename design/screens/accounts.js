@@ -69,7 +69,7 @@ function accountEditor(name){
   const originals=rows.filter(r=>r.account===name&&isOpening(r));
   const oldTotal=originals.reduce((s,r)=>s+r.cents,0);
   const form=node('form'),nameLabel=node('label','Account name'),input=node('input');
-  input.required=true;input.maxLength=48;input.value=name||'';input.readOnly=!!name;
+  input.required=true;input.maxLength=48;input.value=name||'';
   const amountLabel=node('label','Opening balance · '+currencyCode),amount=node('input');
   amount.type='number';amount.step='0.01';amount.min='-999999999.99';amount.max='999999999.99';amount.inputMode='decimal';amount.required=true;amount.value=(oldTotal/100).toFixed(2);
   const error=node('p');error.setAttribute('role','status');
@@ -78,14 +78,28 @@ function accountEditor(name){
   form.onsubmit=e=>{
     e.preventDefault();
     const prefs=ledgerPreferences(),n=input.value.trim(),cents=Math.round(Number(amount.value)*100);
-    if(!n||n==='All accounts'||n in Object.prototype||(!name&&prefs.accounts.includes(n))){error.textContent='Enter a unique account name.';return;}
-    if(!prefs.accounts.includes(n)&&prefs.accounts.length>=100){error.textContent='This ledger supports 100 accounts.';return;}
-    const fresh=readLedger(),before=fresh.filter(r=>r.account===n&&isOpening(r));
+    const renaming=!!name && n!==name;
+    if(!n||n==='All accounts'||n in Object.prototype||((!name||renaming)&&prefs.accounts.includes(n))){error.textContent='Enter a unique account name.';return;}
+    if(!prefs.accounts.includes(n)&&!renaming&&prefs.accounts.length>=100){error.textContent='This ledger supports 100 accounts.';return;}
+    const fresh=readLedger(),before=fresh.filter(r=>r.account===(name||n)&&isOpening(r));
     if(name && before.reduce((s,r)=>s+r.cents,0)!==oldTotal){error.textContent='The opening balance changed. Reopen the account to edit it.';return;}
-    const next=fresh.filter(r=>r.account!==n||!isOpening(r));
+    const migrated=renaming?fresh.map(r=>({...r,account:r.account===name?n:r.account,destination:r.destination===name?n:r.destination})):fresh;
+    const next=migrated.filter(r=>r.account!==n||!isOpening(r));
     if(cents)next.unshift({id:before[0]?.id||'opening-'+encodeURIComponent(n),category:'Opening',account:n,title:'Opening balance',dateTime:before[0]?.dateTime||localDate()+'T'+new Date().toTimeString().slice(0,5),cents});
     localStorage.setItem(draftStore,JSON.stringify(next));
-    savePreferences({...prefs,accounts:[...new Set([...prefs.accounts,n])]});
+    if(renaming){
+      for(const col of ['budgets','debts','payments']){
+        for(const item of state.collections[col]||[]){
+          if(item.fields?.Account===name)item.fields.Account=n;
+        }
+      }
+      state.collections.accounts=(state.collections.accounts||[]).map(item=>item.title===name?{...item,title:n,fields:{...item.fields,Name:n}}:item);
+      persist();
+      savePreferences({...prefs,accounts:prefs.accounts.map(a=>a===name?n:a)});
+      sessionStorage.setItem('ow-account',n);
+    }else{
+      savePreferences({...prefs,accounts:[...new Set([...prefs.accounts,n])]});
+    }
     sheet.close();go(3);
   };
   if(name)form.append(button('Delete account',()=>{

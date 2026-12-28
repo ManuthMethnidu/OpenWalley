@@ -49,12 +49,19 @@ const investmentLoans = (() => {
   }
 
   function createForm() {
+    const editKey = sessionStorage.getItem('ow-editing-loan');
+    sessionStorage.removeItem('ow-editing-loan');
+    const existing = editKey ? (() => { try { return JSON.parse(localStorage.getItem(editKey)); } catch { return null; } })() : null;
     const form = node('form');
-    const name = inputField(form, 'Borrower or loan name', 'text', {maxLength: 80});
-    const principal = inputField(form, 'Principal ('+currencyCode+')', 'number', {min: '0.01', max: '999999999999', step: '0.01', placeholder: '50000'});
-    const start = inputField(form, 'Start date', 'date', {min: '1900-01-01', max: '9998-12-31', value: localDate()});
-    const rate = inputField(form, 'Interest rate (%)', 'number', {min: '0', max: '100', step: 'any', placeholder: '7'});
-    const terms = {};
+    const name = inputField(form, 'Borrower or loan name', 'text', {maxLength: 80, value: existing?.name || ''});
+    const principal = inputField(form, 'Principal ('+currencyCode+')', 'number', {min: '0.01', max: '999999999999', step: '0.01', placeholder: '50000', value: existing ? (existing.principal / 100).toFixed(2) : ''});
+    const start = inputField(form, 'Start date', 'date', {min: '1900-01-01', max: '9998-12-31', value: existing?.start || localDate()});
+    const rate = inputField(form, 'Interest rate (%)', 'number', {min: '0', max: '100', step: 'any', placeholder: '7', value: existing ? String(existing.rate) : ''});
+    const terms = {
+      'Rate applies': existing ? (existing.rateMonths === 12 ? 'Per year' : 'Per month') : 'Per year',
+      'Interest frequency': existing ? (existing.interval === 1 ? 'Monthly' : 'Annually') : 'Monthly',
+      'Interest treatment': existing ? (existing.compound ? 'Add to loan balance' : 'Pay out as income') : 'Pay out as income'
+    };
     const estimate = node('p', '', 'subtle');
     estimate.setAttribute('aria-live', 'polite');
     function values() {
@@ -72,19 +79,20 @@ const investmentLoans = (() => {
         ? 'First scheduled interest · ' + money(Math.round(loan.principal * loan.rate / 100 * loan.interval / loan.rateMonths))
         : '';
     }
-    for (const spec of [choice('Rate applies', ['Per year', 'Per month']),
-      choice('Interest frequency', ['Monthly', 'Annually']),
-      choice('Interest treatment', ['Pay out as income', 'Add to loan balance'])]) {
+    for (const spec of [choice('Rate applies', ['Per year', 'Per month'], terms['Rate applies']),
+      choice('Interest frequency', ['Monthly', 'Annually'], terms['Interest frequency']),
+      choice('Interest treatment', ['Pay out as income', 'Add to loan balance'], terms['Interest treatment'])]) {
       form.append(renderField(spec, terms, (key, value) => { terms[key] = value; preview(); }));
     }
     form.oninput = preview;
-    form.append(estimate, node('button', 'Save loan', 'primary'));
+    preview();
+    form.append(estimate, node('button', existing ? 'Save changes' : 'Save loan', 'primary'));
     form.onsubmit = event => {
       event.preventDefault();
       const loan = values();
       if (!loan.name) { name.value = ''; name.reportValidity(); return; }
-      const id = newId();
-      if (save(prefix + id, loan)) go(30);
+      const targetKey = existing ? editKey : prefix + newId();
+      if (save(targetKey, loan)) go(30);
     };
     surface.append(form);
   }
@@ -132,12 +140,31 @@ const investmentLoans = (() => {
       }
       if (!loan.compound) {
         const payouts = keys.filter(k => k.startsWith(key + '/payout/'))
-          .map(k => JSON.parse(localStorage.getItem(k))).filter(Boolean)
-          .sort((a, b) => b.date.localeCompare(a.date));
-        details.append(metric('Income received', money(payouts.reduce((sum, p) => sum + p.cents, 0))));
-        for (const payout of payouts) details.append(metric(payout.date, money(payout.cents)));
+          .map(k => ({key: k, data: JSON.parse(localStorage.getItem(k))})).filter(x => x.data)
+          .sort((a, b) => b.data.date.localeCompare(a.data.date));
+        details.append(metric('Income received', money(payouts.reduce((sum, p) => sum + p.data.cents, 0))));
+        for (const p of payouts) {
+          const line = node('div', '', 'datum');
+          const del = button('Delete', () => {
+            if (!confirm('Delete payout from ' + p.data.date + '?')) return;
+            localStorage.removeItem(p.key);
+            renderRoute();
+          }, 'secondary danger-button');
+          line.append(node('span', p.data.date + ' · ' + money(p.data.cents)), del);
+          details.append(line);
+        }
         if (loan.start <= today) details.append(payoutForm(key, loan));
       }
+      const actions = node('div', '', 'plan-actions');
+      actions.append(
+        button('Edit loan', () => { sessionStorage.setItem('ow-editing-loan', key); go(192); }, 'secondary'),
+        button('Delete loan', () => {
+          if (!confirm('Delete loan "' + loan.name + '" and its payout history?')) return;
+          for (const k of keys.filter(k => k === key || k.startsWith(key + '/payout/'))) localStorage.removeItem(k);
+          renderRoute();
+        }, 'secondary danger-button')
+      );
+      details.append(actions);
       surface.append(details);
     }
   }

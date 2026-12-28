@@ -1,5 +1,36 @@
 // Dates on ledger records are local calendar dates. Use UTC day numbers for intervals
 // so a daylight-saving change never adds or removes a bucket.
+function gaugeSvg(ratio,valueText,ariaLabel){
+ const clamped=Number.isFinite(ratio)?Math.max(0,Math.min(1,ratio)):0;
+ const r=42,circ=Math.PI*r,offset=circ*(1-clamped);
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 112 68');svg.setAttribute('class','ow-gauge-svg');
+ svg.setAttribute('role','img');svg.setAttribute('aria-label',ariaLabel||valueText);
+ const track=document.createElementNS(ns,'path');
+ track.setAttribute('d','M14 58 A42 42 0 0 1 98 58');
+ track.setAttribute('fill','none');track.setAttribute('stroke','var(--rule)');
+ track.setAttribute('stroke-width','9');track.setAttribute('stroke-linecap','round');
+ const fill=document.createElementNS(ns,'path');
+ fill.setAttribute('d','M14 58 A42 42 0 0 1 98 58');
+ fill.setAttribute('fill','none');fill.setAttribute('stroke','var(--ink)');
+ fill.setAttribute('stroke-width','9');fill.setAttribute('stroke-linecap','round');
+ fill.setAttribute('stroke-dasharray',circ.toFixed(2));
+ fill.setAttribute('stroke-dashoffset',offset.toFixed(2));
+ fill.setAttribute('class','ow-gauge-fill');
+ const label=document.createElementNS(ns,'text');
+ label.setAttribute('x','56');label.setAttribute('y','56');
+ label.setAttribute('text-anchor','middle');label.setAttribute('class','ow-gauge-value');
+ label.textContent=valueText;
+ svg.append(track,fill,label);
+ return svg;
+}
+function gaugeCard(label,ratio,valueText,caption){
+ const box=document.createElement('div');box.className='ow-gauge';
+ const title=document.createElement('span');title.className='ow-gauge-label';title.textContent=label;
+ box.append(gaugeSvg(ratio,valueText,label+' '+valueText),title);
+ if(caption){const small=document.createElement('small');small.textContent=caption;box.append(small);}
+ return box;
+}
 const ledgerCharts = (() => {
  const dayMs=86400000;
  const dayNumber=s=>Math.floor(Date.parse(s+'T00:00:00Z')/dayMs);
@@ -147,11 +178,55 @@ const ledgerCharts = (() => {
    const records=readLedger(),d=summarize(records,period,account);content.replaceChildren();
    if(opts.masked){content.append(element('p','Amounts hidden.'));return;}
    const accounts=ledgerAccounts.filter(n=>account==='All accounts'||n===account).map(n=>[n,d.balances[n]??0]);
+   const totalBal=accounts.reduce((s,[,v])=>s+v,0);
+   const spanDays=Math.max(1,d.points.at(-1).day-d.points[0].day+1);
+   if(!['Outlook','Credit'].includes(view)){
+    const gWrap=element('div',undefined,'ow-gauges-panel');
+    const saveRatio=d.income>0?Math.max(0,(d.income-d.expense)/d.income):0;
+    const spendRatio=d.income>0?Math.min(1,d.expense/d.income):(d.expense>0?1:0);
+    gWrap.append(
+     gaugeCard('Savings rate',saveRatio,d.income>0?Math.round(saveRatio*100)+'%':'—',d.income>0?money(Math.max(0,d.income-d.expense))+' saved':'No income'),
+     gaugeCard('Expense ratio',spendRatio,d.income>0?Math.round((d.expense/d.income)*100)+'%':(d.expense>0?'100%':'0%'),d.income>0?money(d.expense)+' spent':'vs income')
+    );
+    const activeBudgets=(collections.budgets||[]).filter(i=>(i.fields?.Currency||currencyCode)===currencyCode&&Number(i.fields?.Amount)>0);
+    if(activeBudgets.length && typeof planning!=='undefined'){
+     const totals=activeBudgets.reduce((acc,i)=>{const b=planning.budget(i.fields,records);return {spent:acc.spent+b.spent,limit:acc.limit+b.limit};},{spent:0,limit:0});
+     const bRatio=totals.limit>0?totals.spent/totals.limit:0;
+     gWrap.append(gaugeCard('Budget used',Math.min(1,bRatio),Math.round(bRatio*100)+'%',money(totals.spent)+' / '+money(totals.limit)));
+    }else if(d.expense>0 && totalBal>0){
+     const daily=d.expense/spanDays;
+     const days=Math.max(1,Math.round(totalBal/daily));
+     gWrap.append(gaugeCard('Daily spend',Math.min(1,daily/Math.max(1,d.income/spanDays||daily)),days>365?'365d+':days+'d','est. runway'));
+    }
+    const gFig=figure('Key ratios');gFig.append(gWrap);content.append(gFig);
+   }
    if(view==='Balance'||view==='Assets'){content.append(series('Balance over time',d),bars('Account balances today',accounts));}
    if(view==='Spending')content.append(bars('Spending by category',[...d.categories].sort((a,b)=>b[1]-a[1]),'No expenses in this period.'));
    if(view==='Cash flow'||view==='Reports')content.append(bars('Cash flow',[['Income',d.income],['Expenses',d.expense],['Net',d.income-d.expense]]));
    if(view==='Cash flow')content.append(flowChart(d));
    if(view==='Reports')content.append(bars('Expense breakdown',[...d.categories],'No expenses in this period.'));
+   if(!opts.compact && ['Spending','Reports'].includes(view)){
+    const catMoM=element('section',undefined,'finance-chart');
+    catMoM.append(element('figcaption','Category change vs last month'));
+    const now=new Date(),y=now.getFullYear(),m=now.getMonth(),day=now.getDate();
+    const ranges=[m,m-1].map(mm=>{const last=Math.min(day,new Date(y,mm+1,0).getDate());const s=Date.UTC(y,mm,1)/dayMs;return [s,s+last-1];});
+    const byCat=[new Map(),new Map()];
+    for(const r of records){
+     if(r.cents>=0||r.category==='Opening'||r.destination||(account!=='All accounts'&&r.account!==account))continue;
+     const stamp=dayNumber(r.dateTime?.slice(0,10)||'2026-12-'+String(r.day||1).padStart(2,'0'));
+     ranges.forEach(([s,e],idx)=>{if(stamp>=s&&stamp<=e)byCat[idx].set(r.category,(byCat[idx].get(r.category)||0)-r.cents);});
+    }
+    const names=[...new Set([...byCat[0].keys(),...byCat[1].keys()])].sort();
+    if(!names.length)catMoM.append(element('p','No category spending to compare yet.'));
+    for(const name of names){
+     const cur=byCat[0].get(name)||0,prev=byCat[1].get(name)||0,delta=cur-prev;
+     const row=element('div',undefined,'datum');
+     const pct=prev>0?' ('+(delta>0?'+':'')+(delta*100/prev).toFixed(0)+'%)':'';
+     row.append(element('span',name),element('strong',(delta>0?'+':delta<0?'−':'')+money(Math.abs(delta))+pct));
+     catMoM.append(row);
+    }
+    content.append(catMoM);
+   }
    const summary=['OpenWalley · '+view];
    if(view==='Outlook'||view==='Credit'){
     const items=(collections[view==='Outlook'?'payments':'debts']||[]).filter(i=>(i.fields?.Currency||currencyCode)===currencyCode);

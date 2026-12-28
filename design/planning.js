@@ -89,10 +89,30 @@ const planning=(()=>{
         const line=el(notifications?'a':'div');
         if(notifications)line.href='screens.html#114';
         line.append(el('strong',item.title+' · '+(spent>limit?'Over budget':over?'Limit reached':Math.floor(ratio*100)+'% used')));
-        const bar=el('progress');bar.max=limit;bar.value=Math.min(spent,limit);bar.setAttribute('aria-label',item.title+' budget used');
-        line.append(bar,el('small',f.Period+' · '+money(spent)+' of '+money(limit)));
+        if(typeof gaugeSvg==='function' && !notifications){
+          const g=gaugeSvg(Math.min(1,Math.max(0,ratio)),Math.round(ratio*100)+'%',item.title+' budget used');
+          line.append(g);
+        } else {
+          const bar=el('progress');bar.max=limit;bar.value=Math.min(spent,limit);bar.setAttribute('aria-label',item.title+' budget used');
+          line.append(bar);
+        }
+        line.append(el('small',f.Period+' · '+money(spent)+' of '+money(limit)));
         if(trending)line.append(el('small','Trending over · '+money(forecast)+' at this pace'));
-        card.append(line);parent.append(card);
+        card.append(line);
+        if(!notifications && typeof state!=='undefined' && typeof go==='function'){
+          const acts=el('div');acts.className='plan-actions';
+          const editBtn=el('button','Edit');editBtn.type='button';editBtn.className='secondary';
+          editBtn.onclick=()=>{state.editingItem={collection:'budgets',title:item.title};drafts.set(115,{...f});go(115);};
+          const delBtn=el('button','Delete');delBtn.type='button';delBtn.className='secondary danger-button';
+          delBtn.onclick=()=>{
+            if(!confirm('Delete budget "'+item.title+'"?'))return;
+            state.collections.budgets=(state.collections.budgets||[]).filter(b=>b.title!==item.title);
+            if(typeof persist==='function')persist();
+            renderRoute();
+          };
+          acts.append(editBtn,delBtn);card.append(acts);
+        }
+        parent.append(card);
       }
     }
     if(mode==='payments'||(notifications&&prefs['Planned payments']!==false)){
@@ -106,8 +126,22 @@ const planning=(()=>{
         line.append(el('strong',item.title+' · '+when),el('small',due+(f.Frequency==='Recurrent'?' · '+(f.Repeat||f.Recurrence||'Monthly')+' × '+(f.Every||1):'')));
         card.append(line);
         if(!notifications && window.crypto?.getRandomValues){
-          const download=el('button','Add to calendar');
-          download.onclick=()=>calendar(item);card.append(download);
+          const acts=el('div');acts.className='plan-actions';
+          const download=el('button','Add to calendar');download.type='button';
+          download.onclick=()=>calendar(item);acts.append(download);
+          if(typeof state!=='undefined' && typeof go==='function'){
+            const editBtn=el('button','Edit');editBtn.type='button';editBtn.className='secondary';
+            editBtn.onclick=()=>{state.editingItem={collection:'payments',title:item.title};drafts.set(120,{...f});go(120);};
+            const delBtn=el('button','Delete');delBtn.type='button';delBtn.className='secondary danger-button';
+            delBtn.onclick=()=>{
+              if(!confirm('Delete planned payment "'+item.title+'"?'))return;
+              state.collections.payments=(state.collections.payments||[]).filter(p=>p.title!==item.title);
+              if(typeof persist==='function')persist();
+              renderRoute();
+            };
+            acts.append(editBtn,delBtn);
+          }
+          card.append(acts);
         }
         if(notifications){
           const dismiss=el('button','Dismiss reminder');

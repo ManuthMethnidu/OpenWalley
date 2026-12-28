@@ -32,7 +32,7 @@ function auth(path: string, cookie?: string, body?: object, rawCookie?: string) 
   return fetch(authBase + path, {
     method: body ? "POST" : "GET",
     redirect: "error",
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(25000),
     headers: {
       Origin: new URL(authBase).origin,
       "Content-Type": "application/json",
@@ -208,8 +208,41 @@ async function credentials(db, path, input, cookieAttrs) {
     "ow_session=" + cookie + cookieAttrs + "; Max-Age=604800",
   );
 }
+function sealHandoff(cookie: string, email: string) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  cipher.setAAD(Buffer.from("ow-native-handoff-v1"));
+  const payload = JSON.stringify({ cookie, email, exp: Date.now() + 120000 });
+  const bytes = Buffer.concat([cipher.update(payload), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), bytes]).toString("base64url");
+}
+function openHandoff(token: string) {
+  try {
+    const raw = Buffer.from(token, "base64url");
+    if (raw.length < 30 || raw.length > 4096) throw Error();
+    const cipher = createDecipheriv("aes-256-gcm", key, raw.subarray(0, 12));
+    cipher.setAAD(Buffer.from("ow-native-handoff-v1"));
+    cipher.setAuthTag(raw.subarray(12, 28));
+    const data = JSON.parse(
+      Buffer.concat([cipher.update(raw.subarray(28)), cipher.final()]).toString(),
+    );
+    if (
+      typeof data?.cookie !== "string" ||
+      typeof data?.email !== "string" ||
+      typeof data?.exp !== "number" ||
+      data.exp < Date.now()
+    )
+      throw Error();
+    return data as { cookie: string; email: string; exp: number };
+  } catch {
+    throw new Problem(401, "Sign-in handoff expired. Try signing in again.");
+  }
+}
 async function googleStart(origin: string, input, cookieAttrs: string) {
-  const callbackURL = origin + "/sync.html" + (input.setup === true ? "?setup=1" : "");
+  const qs = new URLSearchParams();
+  if (input.setup === true) qs.set("setup", "1");
+  if (input.native === true) qs.set("native", "1");
+  const callbackURL = origin + "/sync.html" + (qs.size ? "?" + qs.toString() : "");
   const upstream = await auth("/sign-in/social", undefined, {
     provider: "google",
     callbackURL,
@@ -281,10 +314,40 @@ async function googleAuth(db, req: Request, input, cookieAttrs: string) {
     throw new Problem(409, "This device ledger belongs to another account.");
   }
   await ensureMember(db, user.id, true, input.usage === true);
+  if (input.native === true) {
+    return reply(
+      { email: user.email, handoff: sealHandoff(cookie, user.email) },
+      200,
+      clearChallenge,
+    );
+  }
   return reply({ email: user.email }, 200, [
     "ow_session=" + cookie + cookieAttrs + "; Max-Age=604800",
     clearChallenge,
   ]);
+}
+async function nativeClaim(db, input, cookieAttrs: string) {
+  const token = typeof input.handoff === "string" ? input.handoff.trim() : "";
+  if (!token) throw new Problem(400, "Missing sign-in handoff.");
+  const { cookie, email } = openHandoff(token);
+  const upstream = await auth("/get-session?disableCookieCache=true", cookie);
+  if (!upstream.ok) throw new Problem(401, "Google sign-in expired. Try again.");
+  const { user } = await upstream.json();
+  if (!user?.id || user.email !== email)
+    throw new Problem(401, "Google sign-in failed. Try again.");
+  if (
+    typeof input.expectedEmail === "string" &&
+    input.expectedEmail &&
+    input.expectedEmail !== user.email
+  ) {
+    throw new Problem(409, "This device ledger belongs to another account.");
+  }
+  await ensureMember(db, user.id, true, input.usage === true);
+  return reply(
+    { email: user.email },
+    200,
+    "ow_session=" + cookie + cookieAttrs + "; Max-Age=604800",
+  );
 }
 async function handle(req: Request) {
   const route = new URL(req.url).pathname;
@@ -331,7 +394,7 @@ async function handle(req: Request) {
     ?.match(/(?:^|;\s*)ow_session=([^;]+)/)?.[1];
   const cleared = "ow_session=" + attrs + "; Max-Age=0";
   let user;
-  if (!["signup", "login", "google"].includes(path)) {
+  if (!["signup", "login", "google", "native-claim"].includes(path)) {
     if (!cookie) throw new Problem(401, "Sign in to sync.");
     if (path === "logout") {
       const result = await auth("/sign-out", cookie, {});
@@ -352,7 +415,9 @@ async function handle(req: Request) {
       result =
         path === "google"
           ? await googleAuth(db, req, input, attrs)
-          : await credentials(db, path, input, attrs);
+          : path === "native-claim"
+            ? await nativeClaim(db, input, attrs)
+            : await credentials(db, path, input, attrs);
     else {
       const id = user.id;
       const member = await db.query(

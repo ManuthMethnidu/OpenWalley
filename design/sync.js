@@ -8,11 +8,16 @@ const googleButton=document.getElementById('google-button');
 const googleInfo=document.getElementById('google-info');
 const params = new URLSearchParams(location.search);
 const setupFlow = params.get('setup') === '1';
+const nativeFlow = params.get('native') === '1';
+const isNativeApp = Boolean(window.Capacitor?.isNativePlatform?.());
 const verifier = params.get('neon_auth_session_verifier');
 const oauthError = params.get('error');
 if (setupFlow) document.querySelector('main').prepend(document.getElementById('auth-heading'));
 if (verifier || oauthError) {
-  history.replaceState(history.state, '', location.pathname + (setupFlow ? '?setup=1' : ''));
+  const keep = new URLSearchParams();
+  if (setupFlow) keep.set('setup', '1');
+  if (nativeFlow) keep.set('native', '1');
+  history.replaceState(history.state, '', location.pathname + (keep.size ? '?' + keep.toString() : ''));
 }
 let signedIn=false;
 let busy=false;
@@ -81,12 +86,46 @@ async function completeGoogle(payload){
  if(busy)return;
  busy=true;message.textContent='Signing in with Google…';display();
  try{
-  const result=await api('google',{...payload,expectedEmail:localStorage.getItem(accountKey)});
+  const result=await api('google',{...payload,native:nativeFlow,expectedEmail:nativeFlow?undefined:localStorage.getItem(accountKey)});
+  if(nativeFlow && result.handoff){
+   const deepLink='io.github.manuthmethnidu.openwalley.preview://auth?handoff='+encodeURIComponent(result.handoff);
+   const btn=document.createElement('a');
+   btn.href=deepLink;btn.className='primary-link';btn.textContent='Return to OpenWalley';
+   btn.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:5px;text-decoration:none';
+   document.getElementById('google-signin').replaceChildren(btn);
+   message.textContent='Signed in as '+result.email+'. Returning to OpenWalley…';
+   busy=false;
+   location.assign(deepLink);
+   return;
+  }
   if(!loadProfile()){localStorage.setItem(profileKey+'-pending','1');redirectAfterAuth=true;}
   localStorage.removeItem('ow-signed-out');localStorage.setItem(accountKey,result.email);signedIn=true;
  }catch(err){message.textContent=err.message;}
  finally{busy=false;display();}
  if(signedIn)await sync();
+}
+let lastHandoff='';
+async function completeNative(handoff){
+ if(!handoff||handoff===lastHandoff||busy)return;
+ lastHandoff=handoff;
+ busy=true;message.textContent='Completing Google sign-in…';display();
+ try{
+  const result=await api('native-claim',{handoff,expectedEmail:localStorage.getItem(accountKey)});
+  if(!loadProfile()){localStorage.setItem(profileKey+'-pending','1');redirectAfterAuth=true;}
+  localStorage.removeItem('ow-signed-out');localStorage.setItem(accountKey,result.email);signedIn=true;
+ }catch(err){message.textContent=err.message;lastHandoff='';}
+ finally{busy=false;display();}
+ if(signedIn)await sync();
+}
+function handleDeepLink(rawUrl){
+ if(!rawUrl)return;
+ try{
+  const parsed=new URL(rawUrl);
+  if(parsed.protocol==='io.github.manuthmethnidu.openwalley.preview:' && parsed.host==='auth'){
+   const handoff=parsed.searchParams.get('handoff');
+   if(handoff)void completeNative(handoff);
+  }
+ }catch{}
 }
 document.querySelector('#delete-account').onclick=async()=>{
  if(busy||!confirm('Permanently delete your hosted ledger and sign out every device? Your local records stay on this device.'))return;
@@ -103,19 +142,44 @@ document.querySelector('#logout').onclick=async()=>{
  try{await api('logout',{});localStorage.setItem('ow-signed-out','1');signedIn=false;ledgerSync.choices.clear();conflicts.replaceChildren();message.textContent='Signed out. Your ledger remains on this device.';}catch(err){if(err.status===401){localStorage.setItem('ow-signed-out','1');signedIn=false;ledgerSync.choices.clear();conflicts.replaceChildren();message.textContent='Signed out. Your ledger remains on this device.';}else message.textContent=err.message;}
  display();
 };
+async function startGoogleOAuth() {
+ if(busy)return;
+ busy=true;message.textContent='Opening Google sign-in…';display();
+ if(isNativeApp){
+  const qs=new URLSearchParams({native:'1'});
+  if(setupFlow)qs.set('setup','1');
+  const target='https://openwalley.mteck.tech/sync.html?'+qs.toString();
+  try{
+   const plugin=window.Capacitor?.Plugins?.NativeAuth;
+   if(plugin?.open)await plugin.open({url:target});
+   else window.open(target,'_blank','noopener');
+   message.textContent='Finish signing in with Google in your browser, then return to OpenWalley.';
+  }catch(err){message.textContent=err?.message||'Could not open your browser for sign-in.';}
+  finally{busy=false;display();}
+  return;
+ }
+ try{
+  const {url}=await api('google-start',{setup:setupFlow,native:nativeFlow});
+  location.assign(url);
+ }catch(err){message.textContent=err.message;busy=false;display();}
+}
 async function setupGoogle() {
+ if(isNativeApp){
+  googleReady=true;display();
+  googleButton.onclick=startGoogleOAuth;
+  try{
+   const appPlugin=window.Capacitor?.Plugins?.App;
+   appPlugin?.addListener?.('appUrlOpen',({url})=>handleDeepLink(url));
+   appPlugin?.getLaunchUrl?.().then(res=>handleDeepLink(res?.url));
+  }catch{}
+  return;
+ }
  try {
    const {googleClientId,googleOAuth}=await hostedApi('auth-options');
    if (googleOAuth) {
      googleReady=true;display();
-     googleButton.onclick=async()=>{
-       if(busy)return;
-       busy=true;message.textContent='Opening Google sign-in…';display();
-       try{
-         const {url}=await api('google-start',{setup:setupFlow});
-         location.assign(url);
-       }catch(err){message.textContent=err.message;busy=false;display();}
-     };
+     googleButton.onclick=startGoogleOAuth;
+     if(nativeFlow && !verifier && !oauthError)await startGoogleOAuth();
      return;
    }
    if (!googleClientId) { googleInfo.textContent='Google sign-in is awaiting configuration.'; return; }
@@ -144,5 +208,5 @@ if (!window.openWalleyTrial || window.openWalleySyncAvailable===false) {
  };
  if (oauthError) message.textContent=oauthMessages[oauthError]||('Google sign-in could not be completed ('+oauthError.replaceAll('_',' ')+'). Try again.');
  else if (verifier) completeGoogle({verifier});
- else if (localStorage.getItem(accountKey) && !localStorage.getItem('ow-signed-out')) sync();
+ else if (!nativeFlow && localStorage.getItem(accountKey) && !localStorage.getItem('ow-signed-out')) sync();
 }

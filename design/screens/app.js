@@ -119,6 +119,14 @@ function special(to,label) {
  }
  if(to==='#rates'){if(current?.id===57)fillCurrencyRate();else go(70);return;}
  if(to==='#base'){currencySwitcher();return;}
+ if(to==='#delete-ledger'){confirmDeleteLedger();return;}
+ if(to==='#delete-shopping'){
+   if(!confirm('Delete shopping list "'+lastList+'" and all its items?'))return;
+   delete state.items[lastList];
+   state.collections.shopping=(state.collections.shopping||[]).filter(i=>i.title!==lastList);
+   if(state.lastList===lastList)delete state.lastList;
+   persist();go(78);return;
+ }
  if(to==='#group'||to==='#subcategory'){
    if(to==='#subcategory'){openSheet(label,node('p','Category nature: '+(current.fields?.find(f=>f.name==='Category nature')?.value||'Want')),anchor('Add subcategory',current.title==='Miscellaneous'?26:10));return;}
    const input=node('input');input.placeholder='Group name';openSheet('Create local group',input,button('Create',()=>{if(!input.value.trim())return;(state.collections.groups||=[]).push({title:input.value.trim()});persist();sheet.close();renderRoute();},'primary'));return;
@@ -263,6 +271,14 @@ function showForm(c) {
  if(c.collection==='budgets')form.append(node('small','Alerts appear on Home. Trending over projects your daily average through the end of the period. Weeks start on Monday.'));
  if(c.id===90){const pad=node('div','','keypad-grid');for(const n of ['7','8','9','4','5','6','1','2','3','0','.','⌫'])pad.append(button(n,()=>{const field=form.elements['Saved amount'];let v=String(field.value);v=n==='⌫'?v.slice(0,-1):v+n;field.value=v;update('Saved amount',v);}));form.append(pad);}
  if(c.saveTo){const save=node('button',c.saveLabel||'Save','primary');save.type='submit';form.append(save);}
+ if(c.collection && state.editingItem?.collection===c.collection && state.editingItem?.title){
+   const delTitle=state.editingItem.title;
+   form.append(button('Delete',()=>{
+     if(!confirm('Delete "'+delTitle+'"?'))return;
+     state.collections[c.collection]=(state.collections[c.collection]||[]).filter(item=>item.title!==delTitle);
+     delete state.editingItem;drafts.delete(c.id);persist();go(c.saveTo);
+   },'secondary danger-button'));
+ }
  form.onsubmit=e=>{e.preventDefault();if(c.saveTo)saveModel(c,model);};surface.append(form);
 }
 function drawCollections(c) {
@@ -285,14 +301,47 @@ function drawCollections(c) {
      state.editingItem={collection:key,title:item.title};drafts.set(item.screen,{...item.fields});sheet.close();go(item.screen);
     },'primary'));
   }
+  rows.push(button('Delete',()=>{
+    if(!confirm('Delete "'+item.title+'"?'))return;
+    state.collections[key]=(state.collections[key]||[]).filter(x=>x.title!==item.title);
+    persist();sheet.close();renderRoute();
+  },'secondary danger-button'));
   openSheet(item.title,...rows);
  }),ledgerUI.shareButton(item.title,item.title));}
 }
 function shopping(c) {
  const list=state.items[lastList] ||= (c.id===80?[]:[{name:'Milk',price:6,done:c.id===83}]);
  surface.append(node('h2',lastList));const lines=node('div');surface.append(lines);
+ function editItem(item){
+  const f=node('form'),nameIn=node('input'),priceIn=node('input');
+  nameIn.required=true;nameIn.value=item.name;
+  priceIn.type='number';priceIn.min='0';priceIn.step='0.01';priceIn.value=String(item.price||0);
+  const l1=node('label','Item name'),l2=node('label','Price in '+currencyCode);
+  l1.append(nameIn);l2.append(priceIn);
+  const saveBtn=node('button','Save changes','primary');saveBtn.type='submit';
+  const delBtn=button('Delete item',()=>{
+   if(!confirm('Delete "'+item.name+'"?'))return;
+   const idx=list.indexOf(item);if(idx>=0)list.splice(idx,1);
+   persist();sheet.close();refresh();
+  },'secondary danger-button');
+  f.append(l1,l2,saveBtn,delBtn);
+  f.onsubmit=e=>{
+   e.preventDefault();if(!nameIn.value.trim())return;
+   item.name=nameIn.value.trim();item.price=Number(priceIn.value)||0;
+   persist();sheet.close();refresh();
+  };
+  openSheet('Edit item',f);
+ }
  function refresh(){lines.replaceChildren();if(!list.length)lines.append(node('p','No items in this list.','subtle'));for(const item of list){
-  const lab=node('label',item.name+' · '+currencyCode+' '+displayAmount(item.price||0),'toggle'),check=node('input');check.type='checkbox';check.checked=!!item.done;check.onchange=()=>{item.done=check.checked;persist();};lab.append(check);lines.append(lab,ledgerUI.shareButton(item.name,lab.textContent));
+  const wrap=node('div','','shopping-item');
+  const lab=node('label',item.name+' · '+currencyCode+' '+displayAmount(item.price||0),'toggle'),check=node('input');check.type='checkbox';check.checked=!!item.done;check.onchange=()=>{item.done=check.checked;persist();};lab.append(check);
+  const acts=node('div','','plan-actions');
+  acts.append(button('Edit',()=>editItem(item),'secondary'),ledgerUI.shareButton(item.name,lab.textContent),button('Delete',()=>{
+   if(!confirm('Delete "'+item.name+'"?'))return;
+   const idx=list.indexOf(item);if(idx>=0)list.splice(idx,1);
+   persist();refresh();
+  },'secondary danger-button'));
+  wrap.append(lab,acts);lines.append(wrap);
  }}
  refresh();const f=node('form'),name=node('input'),price=node('input');name.required=true;price.type='number';price.min='0';price.step='0.01';const l=node('label','Item name'),p=node('label','Price in '+currencyCode);l.append(name);p.append(price);const add=node('button','Add item','primary');f.append(l,p,add);
  f.onsubmit=e=>{e.preventDefault();if(!name.value.trim())return;list.push({name:name.value.trim(),price:Number(price.value),done:false});persist();f.reset();refresh();};surface.append(f);
@@ -431,8 +480,48 @@ function mountScanner(el) {
  controls.append(camBtn,pick);
  el.append(stage,controls);
 }
+function confirmDeleteLedger() {
+ const form=node('form'),note=node('p','This permanently removes all local records, accounts, budgets, plans, loans, loyalty cards, receipt photos, and device settings from this browser. Hosted cloud data is not deleted; manage it in Account & sync.');
+ const lab=node('label','Type DELETE to confirm'),input=node('input');
+ input.autocomplete='off';input.placeholder='DELETE';lab.append(input);
+ const confirmBtn=node('button','Delete local ledger','secondary danger-button');confirmBtn.type='submit';confirmBtn.disabled=true;
+ const status=node('p');status.setAttribute('role','status');
+ input.oninput=()=>{confirmBtn.disabled=input.value.trim().toUpperCase()!=='DELETE';};
+ form.append(note,lab,confirmBtn,status);
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  if(input.value.trim().toUpperCase()!=='DELETE')return;
+  confirmBtn.disabled=true;status.textContent='Deleting local ledger…';
+  try{
+   if(typeof ledgerSync!=='undefined')ledgerSync.stop();
+   const toRemove=[draftStore,preferenceKey,profileKey,profileKey+'-pending',storeKey,'openwalley-setup-complete','openwalley-sync-email','openwalley-sync-base','openwalley-sync-base-preferences','ow-signed-out','ow-screen-lock-v1','openwalley-hide-amounts','ow-exchange-rates','ow-usage-consent','openwalley-trial-quick-links-v1','openwalley-preview-quick-links-v1'];
+   for(const k of Object.keys(localStorage)){
+    if(k.startsWith(investmentLoans.prefix))toRemove.push(k);
+   }
+   for(const k of new Set(toRemove))localStorage.removeItem(k);
+   if(typeof receiptStore==='function')await receiptStore('readwrite',s=>s.clear()).catch(()=>{});
+   sheet.close();
+   location.replace('index.html');
+  }catch{
+   status.textContent='Could not clear browser storage. Clear site data in your browser settings.';
+   confirmBtn.disabled=false;
+  }
+ };
+ openSheet('Delete local ledger',form);
+}
+function compareVersions(a,b) {
+ const pa=String(a).replace(/^v/i,'').split('.').map(n=>parseInt(n,10)||0);
+ const pb=String(b).replace(/^v/i,'').split('.').map(n=>parseInt(n,10)||0);
+ for(let i=0;i<Math.max(pa.length,pb.length);i++){
+  if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);
+ }
+ return 0;
+}
 function aboutScreen(surface) {
  const repo='https://github.com/ManuthMethnidu/OpenWalley';
+ const appVersion=document.querySelector('meta[name="ow-version"]')?.content||'1.3';
+ const buildHash=document.querySelector('meta[name="ow-release"]')?.content||'';
+ const versionLabel=buildHash?appVersion+' ('+buildHash.slice(0,7)+')':appVersion;
  const hero=node('section','','about-hero');
  hero.append(node('strong','OpenWalley','identity about-brand'),
   node('p','A local-first personal finance ledger built to keep your accounts, budgets, and records fast and readable offline, with optional encrypted sync when you want it.','about-lead'));
@@ -461,18 +550,68 @@ function aboutScreen(surface) {
 
  const specs=node('section','','about-specs');
  const repoLink=node('a','ManuthMethnidu/OpenWalley');repoLink.href=repo;repoLink.target='_blank';repoLink.rel='noopener noreferrer';
- const specRows=[['Repository',repoLink],['License','AGPL-3.0-only'],['Storage','On this device (optional hosted sync)']];
+ const specRows=[['Version',versionLabel],['Repository',repoLink],['License','AGPL-3.0-only'],['Storage','On this device (optional hosted sync)']];
  for(const [k,v] of specRows){
   const line=node('div','','datum');
   line.append(node('span',k),typeof v==='string'?node('strong',v):v);
   specs.append(line);
  }
 
+ const updateCard=node('section','','about-star');
+ const updateStatus=node('p','Check if a newer OpenWalley release or offline web build is available.');
+ updateStatus.setAttribute('role','status');
+ const updateActions=node('div','','about-actions');
+ const checkBtn=button('Check for updates',async()=>{
+  checkBtn.disabled=true;updateStatus.textContent='Checking for updates…';
+  updateActions.querySelector('[data-update-link]')?.remove();
+  let message='';
+  try{
+   if(!window.Capacitor?.isNativePlatform?.() && 'serviceWorker' in navigator){
+    const reg=await navigator.serviceWorker.getRegistration();
+    if(reg){
+     await reg.update().catch(()=>{});
+     if(reg.waiting){
+      message='A newer web version is ready.';
+      const reload=button('Reload to update',()=>location.reload(),'primary-link about-cta');
+      reload.dataset.updateLink='1';updateActions.append(reload);
+     }
+    }
+   }
+   if(!message){
+    const res=await fetch('https://api.github.com/repos/ManuthMethnidu/OpenWalley/releases/latest',{
+     headers:{Accept:'application/vnd.github+json'},
+     signal:typeof AbortSignal?.timeout==='function'?AbortSignal.timeout(8000):undefined
+    });
+    if(!res.ok)throw Error('HTTP '+res.status);
+    const data=await res.json();
+    const latest=String(data?.tag_name||'');
+    if(latest && compareVersions(latest,appVersion)>0){
+     message='Version '+latest+' is available (you have v'+appVersion+').';
+     const link=node('a','Download '+latest,'primary-link about-cta');
+     link.href=data.html_url||repo+'/releases/latest';
+     link.target='_blank';link.rel='noopener noreferrer';link.dataset.updateLink='1';
+     updateActions.append(link);
+    }else if(latest){
+     message='You are up to date (v'+appVersion+').';
+    }else{
+     message='Could not determine the latest release version.';
+    }
+   }
+  }catch{
+   message='Could not check for updates right now. Try again when connected.';
+  }finally{
+   updateStatus.textContent=message;
+   checkBtn.disabled=false;
+  }
+ },'about-secondary');
+ updateActions.append(checkBtn);
+ updateCard.append(node('h2','Updates'),updateStatus,updateActions);
+
  const links=node('section','','section-links');
  links.append(node('h2','Project links'),row('Design system','system.html'),row('Cookies and privacy','cookies.html'),row('Backup and recovery',193));
  if(window.openWalleySyncAvailable!==false)links.append(row('Account & sync','sync.html'));
 
- surface.append(hero,starCard,specs,links);
+ surface.append(hero,starCard,updateCard,specs,links);
 }
 function chevronSvg() {
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -591,7 +730,15 @@ function settingsScreen(surface) {
   };
  });
 
- switchPanel.append(darkSwitch.row,maskSwitch.row,soundSwitch.row);
+ const usageSwitch=settingSwitch('Anonymous usage counts','Optional daily counts & insights',input=>{
+  try{input.checked=localStorage.getItem('ow-usage-consent')==='yes';}catch{input.checked=false;}
+  input.onchange=()=>{
+   try{localStorage.setItem('ow-usage-consent',input.checked?'yes':'no');}catch{}
+   if(input.checked && typeof loadInsightsIfConsented==='function')loadInsightsIfConsented();
+  };
+ });
+
+ switchPanel.append(darkSwitch.row,maskSwitch.row,soundSwitch.row,usageSwitch.row);
  devGroup.append(switchPanel,previewSound,soundStatus);
 
  const shortcutGroup=node('section','','settings-rail-section');
@@ -631,7 +778,8 @@ function settingsScreen(surface) {
   settingRow('Personal data & privacy','Device storage',61),
   settingRow('Notifications','Alerts & reminders',58),
   soundRow,
-  settingRow('Advanced settings','Format & cycles',60)
+  settingRow('Advanced settings','Format & cycles',60),
+  settingRow('Delete local ledger','Reset device','#delete-ledger')
  ]);
 
  addGroup('Project & legal','Open-source repository and local policies.',[
@@ -650,7 +798,11 @@ function visuals(c) {
  if(c.visual==='scanner'){mountScanner(el);surface.append(el);return;}
  if(c.visual==='map'){el.classList.add('map-preview');el.append(icon('goal'),node('p','No recorded places'));}
  if(c.visual==='goal'){const goal=state.forms[87]||state.forms[93]||{};const saved=Number(goal['Saved already']||0)+Number(state.goalSaved||0),target=Number(goal['Target amount']||10000);
- const progress=node('progress');progress.max=target||1;progress.value=saved;el.append(node('h2',number(Math.round(saved/(target||1)*100))+'%'),progress,node('p',displayAmount(saved)+' / '+displayAmount(target)+' '+currencyCode));}
+ const ratio=Math.max(0,Math.min(1,saved/(target||1)));
+ const pctText=number(Math.round(saved/(target||1)*100))+'%';
+ if(typeof gaugeSvg==='function'){el.append(gaugeSvg(ratio,pctText,'Goal progress '+pctText));}
+ else{const progress=node('progress');progress.max=target||1;progress.value=saved;el.append(node('h2',pctText),progress);}
+ el.append(node('p',displayAmount(saved)+' / '+displayAmount(target)+' '+currencyCode));}
  if(c.visual==='barcode'||c.visual==='qr'){el.dataset.code='';}
  surface.append(el);if(el.hasAttribute('data-code'))barcode(c,drafts.get(c.id)?.['Card number']??state.forms[c.id]?.['Card number']??c.fields.find(f=>f.name==='Card number').value);
 }
@@ -793,7 +945,14 @@ function renderPage(c) {
  if(c.id===194){aboutScreen(surface);return;}
  if([114,118,123,167].includes(c.id)){
    const panel=node('section');
-   planning.render(panel,readLedger(),state,c.id===114?'budgets':c.id===167?'notifications':'payments');
+   let viewState=state;
+   if(c.id===123){
+     const sort=state.forms[125]?.['Sort by']||'',filter=state.forms[124]||{};
+     const list=(state.collections.payments||[]).filter(p=>(!filter.Type||filter.Type==='All'||p.fields.Type===filter.Type)&&(!filter.Category||p.fields.Category?.toLowerCase().includes(filter.Category.toLowerCase())));
+     list.sort((a,b)=>{if(sort.includes('Name'))return a.title.localeCompare(b.title)*(sort.includes('Z to A')?-1:1);return String(a.fields['Start date']).localeCompare(String(b.fields['Start date']))*(sort.includes('oldest')?1:-1);});
+     viewState={...state,collections:{...state.collections,payments:list}};
+   }
+   planning.render(panel,readLedger(),viewState,c.id===114?'budgets':c.id===167?'notifications':'payments');
    surface.append(panel);
  }
  if(c.id===59){privacyLock.settings(surface);return;}
@@ -833,7 +992,7 @@ function renderPage(c) {
  if(c.fields)showForm(c);
  if(c.id===51 && (state.forms[54]||drafts.get(51)?.Type))surface.append(node('small','Applies to '+(drafts.get(51)?.Type||state.forms[54].Type)));
 
- if(c.file)upload(c);if(c.items)shopping(c);if(c.id!==123)drawCollections(c);
+ if(c.file)upload(c);if(c.items)shopping(c);if(![114,118,123].includes(c.id))drawCollections(c);
  if(c.sections)c.sections.forEach(s=>sectionRows(c,s));
  if(c.id===127||c.id===128||c.id===130){
    const filters=node('details');filters.append(node('summary','Accounts and filters'),row('Select accounts',3),row('Instant filter',45));surface.append(filters);

@@ -69,8 +69,10 @@ function updateReceivingAmount() {
   get('receives').textContent = fields.destination.value + ' receives ' + money(readAmount() || 0) + ' '+currencyCode;
 }
 function updateMode() {
-  const transfer = fields.kind.value === 'Transfer';
-  get('category-field').hidden = fields.kind.value !== 'Expense';
+  const isOpeningEdit = editing?.category === 'Opening';
+  const transfer = !isOpeningEdit && fields.kind.value === 'Transfer';
+  form.querySelector('[value=Transfer]').parentElement.hidden = isOpeningEdit || form.querySelectorAll('[name=account]').length < 2;
+  get('category-field').hidden = isOpeningEdit || fields.kind.value !== 'Expense';
   get('destination-field').hidden = !transfer;
   get('receives').hidden = !transfer;
   get('account-label').textContent = transfer ? 'From account' : 'Account';
@@ -160,7 +162,7 @@ function openEditor(record = null) {
   const now = new Date();
   draftDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,16);
   if (editing) {
-    fields.kind.value = editing.destination ? 'Transfer' : editing.cents > 0 ? 'Income' : 'Expense';
+    fields.kind.value = editing.category === 'Opening' ? (editing.cents < 0 ? 'Expense' : 'Income') : editing.destination ? 'Transfer' : editing.cents > 0 ? 'Income' : 'Expense';
     fields.amount.value = String(Math.abs(editing.cents) / 100);
     form.querySelectorAll('[name=account]').forEach(el=>el.checked=el.value===editing.account);
     if (editing.destination) fields.destination.value = editing.destination;
@@ -168,6 +170,8 @@ function openEditor(record = null) {
     if (!Object.values(groups).flat().includes(selectedCategory)) selectedCategory = 'Other';
     showCategory(get('pick'), selectedCategory);
     fields.description.value = editing.title;
+    if (fields.payee) fields.payee.value = editing.metadata?.Payee || '';
+    if (fields.labels) fields.labels.value = editing.metadata?.Labels || '';
     draftDate = editing.dateTime || recordStamp(editing) + 'T00:00';
   }
   get('entry-title').textContent = editing ? 'Edit record' : 'New record';
@@ -216,10 +220,14 @@ form.onsubmit = event => {
     message.textContent = 'Choose two different accounts.';
     return;
   }
-  const category = kind === 'Expense' ? Object.keys(groups).find(group => groups[group].includes(selectedCategory)) : kind;
-  const label = kind === 'Expense' ? selectedCategory : '';
-  const title = fields.description.value.trim() || label || kind;
-  const updated = {title, category, metadata:entryMetadata, label: title === label ? '' : label,
+  const isOpeningEdit = editing?.category === 'Opening';
+  const category = isOpeningEdit ? 'Opening' : kind === 'Expense' ? Object.keys(groups).find(group => groups[group].includes(selectedCategory)) : kind;
+  const label = isOpeningEdit ? '' : kind === 'Expense' ? selectedCategory : '';
+  const title = fields.description.value.trim() || (isOpeningEdit ? editing.title : (label || kind));
+  const nextMeta = { ...entryMetadata };
+  if (fields.payee) { const v = fields.payee.value.trim(); if (v) nextMeta.Payee = v; else delete nextMeta.Payee; }
+  if (fields.labels) { const v = fields.labels.value.trim(); if (v) nextMeta.Labels = v; else delete nextMeta.Labels; }
+  const updated = {title, category, metadata:nextMeta, label: title === label ? '' : label,
     account, destination,
     cents: kind === 'Income' ? amount : -amount, dateTime: draftDate};
   if (window.openWalleyTrial) updated.id = editing?.id || (crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join(''));

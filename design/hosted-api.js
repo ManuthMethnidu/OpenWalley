@@ -6,17 +6,32 @@ async function hostedApi(endpoint, body) {
   let status, data;
   if (window.Capacitor?.isNativePlatform?.()) {
     const origin = 'https://openwalley.mteck.tech';
-    const result = await Capacitor.nativePromise('CapacitorHttp','request',{
-      url:origin + path, method, headers:{...headers,Origin:origin}, data:body,
-      responseType:'json', connectTimeout:12000, readTimeout:20000
-    });
-    status=result.status; data=result.data;
-    if(typeof data==='string'){try{data=JSON.parse(data);}catch{}}
+    try {
+      const result = await Capacitor.nativePromise('CapacitorHttp','request',{
+        url:origin + path, method, headers:{...headers,Origin:origin}, data:body,
+        responseType:'json', connectTimeout:25000, readTimeout:45000
+      });
+      status=result.status; data=result.data;
+      if(typeof data==='string'){try{data=JSON.parse(data);}catch{}}
+    } catch (err) {
+      const text=String(err?.message||err||'');
+      if(/timed?\s*out|timeout|socket/i.test(text))
+        throw Object.assign(Error('Request timed out. The hosted server may be waking up — try again.'),{status:504});
+      throw Object.assign(Error('Unable to reach the hosted server. Check your connection and try again.'),{status:0});
+    }
   } else {
-    const response=await fetch(path,{method,headers,body:JSON.stringify(body),cache:'no-store'});
-    status=response.status;
-    const text=await response.text();
-    try{data=text?JSON.parse(text):{};}catch{data={};}
+    try {
+      const opts={method,headers,body:JSON.stringify(body),cache:'no-store'};
+      if(typeof AbortSignal?.timeout==='function')opts.signal=AbortSignal.timeout(30000);
+      const response=await fetch(path,opts);
+      status=response.status;
+      const text=await response.text();
+      try{data=text?JSON.parse(text):{};}catch{data={};}
+    } catch (err) {
+      if(err?.name==='TimeoutError'||err?.name==='AbortError')
+        throw Object.assign(Error('Request timed out. The hosted server may be waking up — try again.'),{status:504});
+      throw Object.assign(Error('Unable to reach the hosted server. Check your connection and try again.'),{status:0});
+    }
   }
   if(status<200 || status>=300)throw Object.assign(Error(data?.error || 'Hosted service unavailable.'),{status});
   return data;

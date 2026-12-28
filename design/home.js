@@ -16,7 +16,7 @@ function categoryName(record) {
 }
 function showDetail(record) {
   currentRecord = record;
-  get('edit-record').hidden=record.category==='Opening';
+  get('edit-record').hidden=false;
   showCategory(get('detail-category'), categoryName(record));
   get('detail-amount').textContent = (hidden || record.destination ? '' : record.cents < 0 ? '−' : '+') + money(Math.abs(record.cents)) + ' '+currencyCode;
   const items = [['Account',record.account],['To account',record.destination],['Category',record.category],['Date',recordStamp(record).replace('T',' · ')],['Note',record.title],...Object.entries(record.metadata||{}).filter(([key,value])=>value&&!['Note','Date','Time','receiptKey'].includes(key))];
@@ -29,6 +29,64 @@ function showDetail(record) {
   }
   get('detail').showModal();
 }
+get('share-record').onclick = async () => {
+  if (!currentRecord) return;
+  if (hidden) {
+    get('status').textContent = 'Show amounts before sharing a record.';
+    get('detail').close();
+    return;
+  }
+  const r = currentRecord;
+  const sign = r.destination ? '' : r.cents < 0 ? '−' : '+';
+  const lines = [
+    r.title,
+    'Amount: ' + sign + money(Math.abs(r.cents)) + ' ' + currencyCode,
+    r.destination ? 'Transfer: ' + r.account + ' → ' + r.destination : 'Account: ' + r.account,
+    'Category: ' + (r.label || r.category),
+    'Date: ' + recordStamp(r).replace('T', ' ')
+  ];
+  if (r.metadata?.Payee) lines.push('Payee: ' + r.metadata.Payee);
+  if (r.metadata?.Labels) lines.push('Labels: ' + r.metadata.Labels);
+  const text = lines.join('\n');
+  if (navigator.share) {
+    try { await navigator.share({ title: r.title, text }); return; }
+    catch (err) { if (err.name === 'AbortError') return; }
+  }
+  const modal = document.createElement('dialog');
+  const heading = document.createElement('h2'); heading.textContent = 'Share record';
+  const box = document.createElement('textarea'); box.readOnly = true; box.rows = 6; box.value = text; box.setAttribute('aria-label', 'Record summary to share');
+  const actions = document.createElement('div'); actions.className = 'detail-actions';
+  const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'primary'; copy.textContent = 'Copy text';
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; }
+    catch { box.select(); }
+  };
+  const close = document.createElement('button'); close.type = 'button'; close.className = 'secondary'; close.textContent = 'Done';
+  close.onclick = () => modal.close();
+  actions.append(copy, close); modal.append(heading, box, actions);
+  document.body.append(modal); modal.onclose = () => modal.remove(); modal.showModal(); box.select();
+};
+get('delete-record').onclick = () => {
+  if (!currentRecord) return;
+  if (!confirm('Delete "' + currentRecord.title + '"? Balances will update immediately.')) return;
+  const idx = records.indexOf(currentRecord);
+  if (idx === -1) return;
+  records.splice(idx, 1);
+  ledgerUI.invalidateSearch();
+  let note = 'Record deleted.';
+  try {
+    localStorage.setItem(draftStore, JSON.stringify(records));
+    if (typeof savedLedgerSnapshot !== 'undefined') savedLedgerSnapshot = localStorage.getItem(draftStore);
+    window.dispatchEvent(new Event('ledgerchange'));
+    void deviceFeedback.confirm();
+  } catch {
+    note = 'Record deleted for this session. Browser storage is unavailable.';
+  }
+  get('detail').close();
+  currentRecord = null;
+  render();
+  get('status').textContent = note;
+};
 get('back-records').onclick = () => get('detail').close();
 let hidden = displayPreferences.masked;
 
@@ -78,6 +136,28 @@ function render() {
     label.style.flexBasis = percentage + '%';
     label.textContent = category + ' ' + Math.round(percentage) + '%';
     get('legend').append(label);
+  }
+  const spendingSec = document.querySelector('.spending');
+  let homeGauges = spendingSec.querySelector('.home-gauges');
+  if (!homeGauges) {
+    homeGauges = document.createElement('div');
+    homeGauges.className = 'home-gauges ow-gauges-panel';
+    spendingSec.append(homeGauges);
+  }
+  homeGauges.replaceChildren();
+  if (!hidden && typeof gaugeCard === 'function') {
+    const summary = ledgerCharts.summarize(records, '30 days', 'All accounts');
+    const saveRatio = summary.income > 0 ? Math.max(0, (summary.income - summary.expense) / summary.income) : 0;
+    const spendRatio = summary.income > 0 ? Math.min(1, summary.expense / summary.income) : (summary.expense > 0 ? 1 : 0);
+    homeGauges.append(
+      gaugeCard('30d savings', saveRatio, summary.income > 0 ? Math.round(saveRatio * 100) + '%' : '—', summary.income > 0 ? 'of income' : 'No income'),
+      gaugeCard('30d spent', spendRatio, summary.income > 0 ? Math.round((summary.expense / summary.income) * 100) + '%' : (summary.expense > 0 ? '100%' : '0%'), money(summary.expense) + ' ' + currencyCode)
+    );
+    const saved = typeof planning !== 'undefined' ? (planning.read().collections?.budgets || []).filter(b => (b.fields?.Currency || currencyCode) === currencyCode && Number(b.fields?.Amount) > 0) : [];
+    if (saved.length) {
+      const top = saved.map(b => ({ title: b.title, ...planning.budget(b.fields, records) })).sort((a, b) => b.ratio - a.ratio)[0];
+      homeGauges.append(gaugeCard(top.title, Math.min(1, top.ratio), Math.round(top.ratio * 100) + '%', top.ratio >= 1 ? 'Over budget' : 'Budget used'));
+    }
   }
   get('list').replaceChildren();
   const query = get('query').value.trim().toLowerCase();
