@@ -569,7 +569,7 @@ function compareVersions(a,b) {
 }
 function aboutScreen(surface) {
  const repo='https://github.com/ManuthMethnidu/OpenWalley';
- const appVersion=document.querySelector('meta[name="ow-version"]')?.content||'1.3.2';
+ const appVersion=document.querySelector('meta[name="ow-version"]')?.content||'1.4';
  const buildHash=document.querySelector('meta[name="ow-release"]')?.content||'';
  const versionLabel=buildHash?appVersion+' ('+buildHash.slice(0,7)+')':appVersion;
  const hero=node('section','','about-hero');
@@ -1072,6 +1072,7 @@ function overlay(c,parentId) {
  modal.oncancel=e=>{e.preventDefault();go(parentId);};
  modal.showModal();
 }
+let hasRenderedRoute=false;
 function renderRoute() {
  stopScanner?.();stopScanner=null;if(sheet.open)sheet.close();if(byId('state-modal').open)byId('state-modal').close();surface.replaceChildren();surface.style.colorScheme='';
  const hash=location.hash.slice(1),id=Number(hash);
@@ -1103,6 +1104,13 @@ function renderRoute() {
  byId('feedback').textContent=pendingMessage;pendingMessage='';
  document.title=(current?.title||'Menu')+' · OpenWalley';
  window.scrollTo(0,0);if(!byId('state-modal').open)surface.focus({preventScroll:true});
+ if(hasRenderedRoute && current && !byId('state-modal').open && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+  try{
+   surface.getAnimations?.().forEach(a=>a.cancel());
+   surface.animate([{opacity:.01,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:200,easing:'cubic-bezier(0.2, 0, 0, 1)'});
+  }catch{}
+ }
+ hasRenderedRoute=true;
  if(current?.anchor)requestAnimationFrame(()=>{const target=current.anchor==='subcategories'?byId('subcategories'):surface.querySelector('form label:nth-last-of-type(3)');target?.scrollIntoView({block:'center'});});
 }
 window.addEventListener('storage',e=>{if(([1,59].includes(current?.id) && ['ow-screen-lock-v1','openwalley-theme','openwalley-device-feedback-v1','openwalley-sync-email',null].includes(e.key))||(current?.id===30 && e.key?.startsWith(investmentLoans.prefix))||(e.key===draftStore&&current?.charts)||e.key==='openwalley-hide-amounts'||e.key===null)renderRoute();});

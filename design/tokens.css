@@ -45,9 +45,23 @@
   --space-8: 32px;
   --space: var(--space-2);
   --radius: 6px;
+  --radius-inner: 6px;
+  --radius-element: 10px;
+  --radius-container: 12px;
   --tap: 44px;
   --row-edge: 22px;
   --row-blur: 3px;
+  --duration-fast: 125ms;
+  --duration-medium: 260ms;
+  --duration-slow: 380ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --shadow-low: 0 2px 4px oklch(0 0 0 / 5%), 0 4px 8px oklch(0 0 0 / 10%), inset 0 0 0 1px transparent;
+  --shadow-med: 0 2px 4px oklch(0 0 0 / 5%), 0 4px 12px oklch(0 0 0 / 10%), inset 0 0 0 1px transparent;
+  --shadow-high: 0 4px 6px oklch(0 0 0 / 10%), 0 12px 24px oklch(0 0 0 / 15%), inset 0 0 0 1px transparent;
+  --glass-bg: color-mix(in srgb, var(--page) 82%, transparent);
+  --glass-edge: oklch(0 0 0 / 10%);
+  --glass-blur: blur(14px) saturate(1.12);
+  --image-outline: oklch(0 0 0 / 10%);
   --heading: Bricolage, sans-serif;
   --body: DM, sans-serif;
   --type-display: 650 clamp(44px, 8vw, 84px)/1.08 var(--heading);
@@ -80,6 +94,11 @@
     --food: #ddd;
     --travel: var(--gray-400);
     --other: var(--gray-600);
+    --shadow-low: 0 2px 4px oklch(0 0 0 / 25%), 0 4px 8px oklch(0 0 0 / 40%), inset 0 0 0 1px oklch(1 0 0 / 8%);
+    --shadow-med: 0 2px 4px oklch(0 0 0 / 35%), 0 4px 12px oklch(0 0 0 / 50%), inset 0 0 0 1px oklch(1 0 0 / 12%);
+    --shadow-high: 0 4px 6px oklch(0 0 0 / 50%), 0 12px 24px oklch(0 0 0 / 70%), inset 0 0 0 1px oklch(1 0 0 / 15%);
+    --glass-edge: oklch(1 0 0 / 12%);
+    --image-outline: oklch(1 0 0 / 10%);
   }
 }
 :root[data-theme="dark"] {
@@ -92,7 +111,15 @@
   --food: #ddd;
   --travel: var(--gray-400);
   --other: var(--gray-600);
+  --shadow-low: 0 2px 4px oklch(0 0 0 / 25%), 0 4px 8px oklch(0 0 0 / 40%), inset 0 0 0 1px oklch(1 0 0 / 8%);
+  --shadow-med: 0 2px 4px oklch(0 0 0 / 35%), 0 4px 12px oklch(0 0 0 / 50%), inset 0 0 0 1px oklch(1 0 0 / 12%);
+  --shadow-high: 0 4px 6px oklch(0 0 0 / 50%), 0 12px 24px oklch(0 0 0 / 70%), inset 0 0 0 1px oklch(1 0 0 / 15%);
+  --glass-edge: oklch(1 0 0 / 12%);
+  --image-outline: oklch(1 0 0 / 10%);
 }
+
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+:is(a, button, summary, label) { -webkit-tap-highlight-color: transparent; }
 
 /* Keep native scrolling, gestures and keyboard navigation. */
 * { scrollbar-width:none; }

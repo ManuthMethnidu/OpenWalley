@@ -51,6 +51,13 @@
       <div><dt>Action · DM Sans 550</dt><dd class="action-type">Save record</dd></div>
       <div><dt>Caption · DM Sans 400</dt><dd class="caption">Cash · 2 December</dd></div>
     </dl>
+    <h3>Elevation, glass &amp; motion</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:14px 0">
+      <div style="padding:14px;border-radius:var(--radius-container);background:var(--surface);border:1px solid var(--card-edge);box-shadow:var(--shadow-low)"><strong>Low</strong><div class="caption">Cards &amp; gauges</div></div>
+      <div style="padding:14px;border-radius:var(--radius-container);background:var(--glass-bg);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--card-edge);box-shadow:var(--shadow-med)"><strong>Medium · Glass</strong><div class="caption">Popovers &amp; masthead</div></div>
+      <div style="padding:14px;border-radius:var(--radius-container);background:var(--page);border:1px solid var(--rule);box-shadow:var(--shadow-high)"><strong>High</strong><div class="caption">Dialogs &amp; sheets</div></div>
+    </div>
+    <p class="caption">Neutral elevation and timing tokens (125 ms fast, 260 ms medium, 380 ms slow · <code>cubic-bezier(0.2, 0, 0, 1)</code>) adapted from Astryx theme-neutral conventions for pure HTML, CSS, and JavaScript. Reduced motion disables transforms and route fades automatically.</p>
     <h3>Spacing &amp; layout</h3>
     <div class="ruler" aria-label="Spacing scale in pixels"><span style="--n:4">4</span><span style="--n:8">8</span><span style="--n:12">12</span><span style="--n:16">16</span><span style="--n:24">24</span><span style="--n:32">32</span></div>
     <p>Use 8 px between related controls and 24–32 px between groups. Stack tasks in one column on phones. At 800 px, Home can place the records list beside the balance.</p>
