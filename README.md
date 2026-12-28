@@ -11,7 +11,7 @@ OpenWalley is an open-source, local-first personal finance app for the web, Andr
 
 **[Open the web app](https://openwalley.mteck.tech)** · **[Download Android APK (`v2.3`)](https://github.com/ManuthMethnidu/OpenWalley/releases/download/v2.3/v2.3.apk)** · **[All releases & checksums](https://github.com/ManuthMethnidu/OpenWalley/releases/tag/v2.3)**
 
-**iOS IPA (unsigned):** Download from the [latest release](https://github.com/ManuthMethnidu/OpenWalley/releases/latest) (latest pre-built IPA: [`v2.0.ipa`](https://github.com/ManuthMethnidu/OpenWalley/releases/download/v2.0/v2.0.ipa) while `v2.3.ipa` finishes building in CI). Sign the IPA with your Apple development identity and a provisioning profile for your device before installing it. Both mobile apps bundle the Next.js static export with Capacitor 8 and store the ledger locally with optional Neon sync.
+**iOS IPA (unsigned):** **[Download `v2.3.ipa`](https://github.com/ManuthMethnidu/OpenWalley/releases/download/v2.3/v2.3.ipa)**. Sign the IPA with your Apple development identity and a provisioning profile for your device before installing it. Both mobile apps bundle the Next.js static export with Capacitor 8 and store the ledger locally with optional Neon sync.
 
 ## What's new in v2 (`v2.0`–`v2.3`)
 
