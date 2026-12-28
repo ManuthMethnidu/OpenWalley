@@ -1,0 +1,1249 @@
+@font-face {
+  font-family: "Bricolage";
+  src: url("/fonts/bricolage.ttf") format("truetype");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM";
+  src: url("/fonts/dm-sans.ttf") format("truetype");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --ow-gray-0: #ffffff;
+  --ow-gray-25: #f7f7f7;
+  --ow-gray-50: #f2f2f2;
+  --ow-gray-100: #ececec;
+  --ow-gray-200: #e0e0e0;
+  --ow-gray-300: #c4c4c4;
+  --ow-gray-400: #a3a3a3;
+  --ow-gray-500: #787878;
+  --ow-gray-600: #666666;
+  --ow-gray-700: #4d4d4d;
+  --ow-gray-750: #2a2a2a;
+  --ow-gray-800: #1e1e1e;
+  --ow-gray-900: #141414;
+  --ow-gray-950: #0d0d0d;
+
+  /* Gallery light ground with elevated white Bento cards (Concepts 1 & 4) */
+  --canvas: var(--ow-gray-25);
+  --page: var(--ow-gray-0);
+  --surface: var(--ow-gray-50);
+  --ink: var(--ow-gray-900);
+  --quiet: var(--ow-gray-600);
+  --rule: var(--ow-gray-200);
+  --card-edge: oklch(0 0 0 / 8%);
+  --input-edge: oklch(0 0 0 / 16%);
+  --danger: #b42318;
+  --heading: "Bricolage", var(--font-family-heading), sans-serif;
+  --body: "DM", var(--font-family-body), sans-serif;
+
+  --glass-bg: oklch(1 0 0 / 76%);
+  --glass-strong: oklch(1 0 0 / 95%);
+  --glass-edge: oklch(0 0 0 / 9%);
+  --glass-blur: blur(18px) saturate(1.18);
+  --image-outline: oklch(0 0 0 / 10%);
+
+  --clay-bg: linear-gradient(155deg, #ffffff 0%, #ededed 100%);
+  --clay-shadow: 0 3px 6px oklch(0 0 0 / 6%), inset 0 1px 0 oklch(1 0 0 / 90%), inset 0 -1px 2px oklch(0 0 0 / 6%);
+
+  --ow-radius-inner: 8px;
+  --ow-radius-control: 11px;
+  --ow-radius-card: 18px;
+  --ow-radius-dock: 22px;
+  --ow-shadow-low: 0 1px 2px oklch(0 0 0 / 4%), 0 6px 20px oklch(0 0 0 / 4%), inset 0 0 0 1px oklch(0 0 0 / 5%);
+  --ow-shadow-med: 0 4px 10px oklch(0 0 0 / 6%), 0 14px 32px oklch(0 0 0 / 8%), inset 0 0 0 1px oklch(0 0 0 / 7%);
+  --ow-shadow-high: 0 10px 24px oklch(0 0 0 / 10%), 0 28px 56px oklch(0 0 0 / 14%), inset 0 0 0 1px oklch(0 0 0 / 8%);
+  --ow-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ow-fast: 140ms;
+  --ow-med: 260ms;
+  --ow-tap: 44px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* Obsidian ground with elevated charcoal Bento cards (Concepts 2 & 3) */
+  --canvas: #0c0c0c;
+  --page: #151515;
+  --surface: #1f1f1f;
+  --ink: #f5f5f5;
+  --quiet: #b0b0b0;
+  --rule: oklch(1 0 0 / 9%);
+  --card-edge: oklch(1 0 0 / 9%);
+  --input-edge: oklch(1 0 0 / 18%);
+  --danger: #f97066;
+  --glass-bg: oklch(0.17 0 0 / 76%);
+  --glass-strong: oklch(0.15 0 0 / 95%);
+  --glass-edge: oklch(1 0 0 / 11%);
+  --image-outline: oklch(1 0 0 / 10%);
+  --clay-bg: linear-gradient(155deg, #2a2a2a 0%, #191919 100%);
+  --clay-shadow: 0 3px 8px oklch(0 0 0 / 35%), inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 -1px 2px oklch(0 0 0 / 40%);
+  --ow-shadow-low: 0 1px 2px oklch(0 0 0 / 28%), 0 8px 24px oklch(0 0 0 / 26%), inset 0 0 0 1px oklch(1 0 0 / 7%);
+  --ow-shadow-med: 0 6px 16px oklch(0 0 0 / 38%), 0 18px 40px oklch(0 0 0 / 44%), inset 0 0 0 1px oklch(1 0 0 / 10%);
+  --ow-shadow-high: 0 12px 28px oklch(0 0 0 / 50%), 0 30px 64px oklch(0 0 0 / 65%), inset 0 0 0 1px oklch(1 0 0 / 12%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: #0c0c0c;
+    --page: #151515;
+    --surface: #1f1f1f;
+    --ink: #f5f5f5;
+    --quiet: #b0b0b0;
+    --rule: oklch(1 0 0 / 9%);
+    --card-edge: oklch(1 0 0 / 9%);
+    --input-edge: oklch(1 0 0 / 18%);
+    --danger: #f97066;
+    --glass-bg: oklch(0.17 0 0 / 76%);
+    --glass-strong: oklch(0.15 0 0 / 95%);
+    --glass-edge: oklch(1 0 0 / 11%);
+    --image-outline: oklch(1 0 0 / 10%);
+    --clay-bg: linear-gradient(155deg, #2a2a2a 0%, #191919 100%);
+    --clay-shadow: 0 3px 8px oklch(0 0 0 / 35%), inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 -1px 2px oklch(0 0 0 / 40%);
+    --ow-shadow-low: 0 1px 2px oklch(0 0 0 / 28%), 0 8px 24px oklch(0 0 0 / 26%), inset 0 0 0 1px oklch(1 0 0 / 7%);
+    --ow-shadow-med: 0 6px 16px oklch(0 0 0 / 38%), 0 18px 40px oklch(0 0 0 / 44%), inset 0 0 0 1px oklch(1 0 0 / 10%);
+    --ow-shadow-high: 0 12px 28px oklch(0 0 0 / 50%), 0 30px 64px oklch(0 0 0 / 65%), inset 0 0 0 1px oklch(1 0 0 / 12%);
+  }
+}
+
+html.ow-theme-switching *,
+html.ow-theme-switching *::before,
+html.ow-theme-switching *::after {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--body);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--body);
+  font-variant-numeric: tabular-nums;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  touch-action: manipulation;
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
+:is(a, button, summary, label) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-astryx-theme="neutral"] {
+  --font-family-heading: "Bricolage", "Figtree", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-family-body: "DM", "Figtree", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* ── Floating Glass Pill Top Navbar (Concept 1 & Concept 4) ── */
+.ow-header {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  width: 100%;
+  padding: 12px clamp(12px, 3.5vw, 32px) 6px;
+  pointer-events: none;
+}
+.ow-header-inner {
+  pointer-events: auto;
+  max-width: 1120px;
+  margin: 0 auto;
+  min-height: 58px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--glass-edge);
+  background: var(--page);
+  box-shadow: var(--ow-shadow-med);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+@supports (backdrop-filter: blur(1px)) {
+  .ow-header-inner {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+  }
+}
+
+.ow-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  text-decoration: none;
+  font: 650 19px/1 var(--heading);
+  letter-spacing: -0.035em;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.ow-brand-mark {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  background: currentColor;
+  mask: url("/brand/mark.svg") center / contain no-repeat;
+  -webkit-mask: url("/brand/mark.svg") center / contain no-repeat;
+}
+
+.ow-pill-nav {
+  display: none;
+  align-items: center;
+  gap: 2px;
+}
+@media (min-width: 760px) {
+  .ow-pill-nav {
+    display: inline-flex;
+  }
+}
+.ow-pill-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  color: var(--quiet);
+  text-decoration: none;
+  font: 500 14px/1 var(--body);
+  white-space: nowrap;
+  transition-property: color;
+  transition-duration: var(--ow-fast);
+  transition-timing-function: var(--ow-ease-out);
+}
+.ow-pill-link[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .ow-pill-link:hover {
+    color: var(--ink);
+  }
+}
+.ow-pill-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--card-edge);
+}
+
+.ow-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ow-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition-property: background-color, scale;
+  transition-duration: var(--ow-fast);
+  transition-timing-function: var(--ow-ease-out);
+}
+.ow-icon-btn:active:not(:disabled) {
+  scale: 0.96;
+}
+@media (hover: hover) {
+  .ow-icon-btn:hover {
+    background: var(--surface);
+  }
+}
+.ow-icon-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ── Main Layout Container ───────────────────────────────── */
+.ow-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(14px, 3vw, 24px) clamp(14px, 3.5vw, 32px) 118px;
+}
+.ow-main-narrow {
+  max-width: 720px;
+}
+
+.ow-footer {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px clamp(14px, 3.5vw, 32px) calc(108px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+.ow-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+}
+.ow-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--quiet);
+  text-decoration: none;
+  font-size: 13px;
+  transition-property: color;
+  transition-duration: var(--ow-fast);
+}
+@media (hover: hover) {
+  .ow-footer a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+/* ── Concept 1: Asymmetric Bento Home Grid ───────────────── */
+.ow-home-bento {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 880px) {
+  .ow-home-bento {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    gap: 18px;
+  }
+}
+.ow-bento-col {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ── Concept 3: 2x2 Statistics Analytics Bento Suite ─────── */
+.ow-stats-bento {
+  display: grid;
+  gap: 16px;
+  align-items: stretch;
+}
+@media (min-width: 860px) {
+  .ow-stats-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+.ow-stats-bento > * {
+  min-width: 0;
+}
+
+/* ── Dynamic Island Bill Pill (Concept 2) ────────────────── */
+.ow-island-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.ow-island-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  background: var(--page);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--ow-shadow-med);
+  font-size: 13px;
+  color: var(--ink);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .ow-island-pill {
+    background: var(--glass-strong);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+  }
+}
+.ow-island-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+  flex: none;
+}
+.ow-island-log {
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--page);
+  padding: 6px 12px;
+  min-height: 30px;
+  font: 600 12px/1 var(--body);
+  cursor: pointer;
+  white-space: nowrap;
+  transition-property: opacity, scale;
+  transition-duration: var(--ow-fast);
+}
+.ow-island-log:active {
+  scale: 0.96;
+}
+.ow-island-dismiss {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--quiet);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .ow-island-dismiss:hover {
+    background: var(--surface);
+    color: var(--ink);
+  }
+}
+
+/* ── Elevated Bento Surfaces & Clay Account Tiles ────────── */
+.ow-display-balance {
+  font: 650 clamp(36px, 6.2vw, 56px)/1.06 var(--heading);
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.ow-delta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--card-edge);
+  color: var(--ink);
+  font: 550 12px/1 var(--body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ow-account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 10px;
+}
+.ow-account-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1px solid var(--card-edge);
+  text-decoration: none;
+  color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  transition-property: background-color, scale;
+  transition-duration: var(--ow-fast);
+  transition-timing-function: var(--ow-ease-out);
+}
+.ow-account-tile:active {
+  scale: 0.96;
+}
+@media (hover: hover) {
+  .ow-account-tile:hover {
+    background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  }
+}
+.ow-clay-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex: none;
+  background: var(--clay-bg);
+  box-shadow: var(--clay-shadow);
+  color: var(--ink);
+}
+
+.ow-glass {
+  background: var(--page);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--ow-radius-card);
+  box-shadow: var(--ow-shadow-med);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .ow-glass {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+  }
+}
+
+.ow-surface-card {
+  background: var(--surface);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--ow-radius-card);
+  padding: 16px;
+}
+
+.ow-page-card {
+  background: var(--page);
+  border: 1px solid transparent;
+  border-radius: var(--ow-radius-card);
+  box-shadow: var(--ow-shadow-low);
+  padding: 20px;
+}
+
+.ow-scroll-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 2px;
+  mask-image: linear-gradient(to right, black 95%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 95%, transparent 100%);
+}
+.ow-scroll-row > * {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* ── Buttons & Chips ─────────────────────────────────────── */
+.ow-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--ow-tap);
+  padding: 0 16px;
+  border-radius: var(--ow-radius-control);
+  border: 1px solid transparent;
+  font: 550 14px/1.2 var(--body);
+  cursor: pointer;
+  text-decoration: none;
+  transition-property: background-color, border-color, color, opacity, scale;
+  transition-duration: var(--ow-fast);
+  transition-timing-function: var(--ow-ease-out);
+}
+.ow-btn:active:not(:disabled) {
+  scale: 0.96;
+}
+.ow-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.ow-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.ow-btn-primary {
+  background: var(--ink);
+  color: var(--page);
+}
+.ow-btn-secondary {
+  background: var(--page);
+  color: var(--ink);
+  border-color: var(--input-edge);
+}
+.ow-btn-danger-link {
+  background: transparent;
+  color: var(--danger);
+  border: 0;
+}
+.ow-btn-pill {
+  border-radius: 999px;
+}
+@media (hover: hover) {
+  .ow-btn-primary:hover:not(:disabled) {
+    opacity: 0.88;
+  }
+  .ow-btn-secondary:hover:not(:disabled),
+  .ow-btn-danger-link:hover:not(:disabled) {
+    background: var(--surface);
+  }
+}
+
+.ow-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--input-edge);
+  background: var(--page);
+  color: var(--ink);
+  font: 500 13px var(--body);
+  text-decoration: none;
+  cursor: pointer;
+  transition-property: background-color, border-color, color, scale;
+  transition-duration: var(--ow-fast);
+  transition-timing-function: var(--ow-ease-out);
+}
+.ow-chip[aria-pressed="true"],
+.ow-chip[aria-current="page"] {
+  background: var(--ink);
+  color: var(--page);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+.ow-chip:active {
+  scale: 0.96;
+}
+
+.ow-record-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 11px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition-property: background-color;
+  transition-duration: var(--ow-fast);
+  transition-timing-function: var(--ow-ease-out);
+}
+.ow-record-row:last-child {
+  border-bottom: 0;
+}
+@media (hover: hover) {
+  .ow-record-row:hover {
+    background: var(--surface);
+    border-radius: 10px;
+  }
+}
+
+.ow-input,
+.ow-select,
+.ow-textarea {
+  width: 100%;
+  min-height: var(--ow-tap);
+  padding: 10px 12px;
+  border: 1px solid var(--input-edge);
+  border-radius: var(--ow-radius-inner);
+  background: var(--page);
+  color: var(--ink);
+  font: 400 15px var(--body);
+}
+.ow-input:focus-visible,
+.ow-select:focus-visible,
+.ow-textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.ow-field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.ow-gauge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 12px;
+}
+.ow-gauge-card {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  background: var(--page);
+  border: 1px solid transparent;
+  border-radius: var(--ow-radius-card);
+  box-shadow: var(--ow-shadow-low);
+  text-align: center;
+}
+
+/* ── Floating Bottom Glass Dock (Concepts 1 & 2) ─────────── */
+.ow-dock-wrap {
+  position: fixed;
+  z-index: 35;
+  left: 0;
+  right: 0;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding-inline: 14px;
+  pointer-events: none;
+}
+.ow-dock {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: var(--ow-radius-dock);
+  border: 1px solid var(--glass-edge);
+  background: var(--page);
+  box-shadow: var(--ow-shadow-high);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .ow-dock {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+  }
+}
+@media (max-width: 639px) {
+  .ow-dock {
+    border-radius: 999px;
+    width: min(360px, 100%);
+    justify-content: space-between;
+    padding: 6px 12px;
+  }
+}
+.ow-dock-item {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--quiet);
+  text-decoration: none;
+  cursor: pointer;
+  transition-property: color, scale;
+  transition-duration: var(--ow-fast);
+  transition-timing-function: var(--ow-ease-out);
+}
+.ow-dock-item[aria-current="page"] {
+  color: var(--ink);
+}
+.ow-dock-item:active {
+  scale: 0.96;
+}
+@media (hover: hover) {
+  .ow-dock-item:hover {
+    color: var(--ink);
+  }
+}
+.ow-dock-active-bg {
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  border-radius: 11px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--card-edge);
+}
+.ow-dock-plus {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  border: 1px solid var(--page);
+  background: var(--ink);
+  color: var(--page);
+  box-shadow: var(--ow-shadow-med);
+  cursor: pointer;
+  transition-property: opacity, scale;
+  transition-duration: var(--ow-fast);
+  transition-timing-function: var(--ow-ease-out);
+}
+.ow-dock-plus:active {
+  scale: 0.96;
+}
+
+.ow-fab-menu {
+  pointer-events: auto;
+  width: min(264px, calc(100vw - 28px));
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  overscroll-behavior: contain;
+  transform-origin: bottom center;
+}
+.ow-fab-menu button,
+.ow-fab-menu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+  text-align: left;
+  font: 500 14px var(--body);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .ow-fab-menu button:hover,
+  .ow-fab-menu a:hover {
+    background: var(--surface);
+  }
+}
+
+/* ── Dialogs & Frosted Mobile Quick Add Sheet (Concept 2) ── */
+.ow-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: oklch(0 0 0 / 50%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.ow-dialog-panel {
+  width: min(440px, 100%);
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--page);
+  color: var(--ink);
+  border: 1px solid var(--glass-edge);
+  border-radius: 20px;
+  box-shadow: var(--ow-shadow-high);
+  padding: 22px;
+}
+@supports (backdrop-filter: blur(1px)) {
+  .ow-sheet-frosted {
+    background: var(--glass-strong);
+    backdrop-filter: blur(28px) saturate(1.2);
+    -webkit-backdrop-filter: blur(28px) saturate(1.2);
+  }
+}
+.ow-sheet-handle {
+  display: none;
+  width: 38px;
+  height: 4px;
+  margin: 0 auto 10px;
+  border-radius: 999px;
+  background: var(--rule);
+}
+.ow-offline-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--ow-shadow-low);
+  color: var(--ink);
+  font: 500 12px/1 var(--body);
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .ow-dialog-backdrop.ow-sheet-backdrop {
+    place-items: end center;
+    padding: 12px 0 0;
+  }
+  .ow-dialog-backdrop.ow-sheet-backdrop .ow-dialog-panel {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 24px 24px 0 0;
+    padding: 12px 18px calc(22px + env(safe-area-inset-bottom));
+  }
+  .ow-sheet-handle {
+    display: block;
+  }
+}
+
+/* ── Concept 3: Daily Spending Heatmap ───────────────────── */
+.ow-heatmap-wrap {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 4px;
+}
+.ow-heatmap-labels {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 4px;
+  font-size: 11px;
+  color: var(--quiet);
+  flex: none;
+  padding-right: 2px;
+}
+.ow-heatmap-labels span {
+  display: flex;
+  align-items: center;
+  height: 15px;
+}
+.ow-heatmap-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 15px);
+  gap: 4px;
+  flex: 1;
+}
+.ow-heatmap-cell {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  padding: 0;
+  cursor: pointer;
+  transition-property: scale, opacity;
+  transition-duration: var(--ow-fast);
+}
+@media (max-width: 639px) {
+  .ow-heatmap-labels {
+    gap: 3px;
+    font-size: 10px;
+  }
+  .ow-heatmap-labels span {
+    height: 13px;
+  }
+  .ow-heatmap-grid {
+    grid-template-rows: repeat(7, 13px);
+    gap: 3px;
+  }
+  .ow-heatmap-cell {
+    width: 13px;
+    height: 13px;
+    border-radius: 3px;
+  }
+}
+.ow-heatmap-cell:active {
+  scale: 0.9;
+}
+.ow-heatmap-cell[data-level="0"] {
+  background: var(--surface);
+  border-color: var(--card-edge);
+}
+.ow-heatmap-cell[data-level="1"] {
+  background: color-mix(in srgb, var(--ink) 18%, var(--surface));
+}
+.ow-heatmap-cell[data-level="2"] {
+  background: color-mix(in srgb, var(--ink) 40%, var(--surface));
+}
+.ow-heatmap-cell[data-level="3"] {
+  background: color-mix(in srgb, var(--ink) 68%, var(--surface));
+}
+.ow-heatmap-cell[data-level="4"] {
+  background: var(--ink);
+}
+
+/* ── Concept 4: Public Landing Hero & Flowing Silk Wave ──── */
+.ow-landing {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--canvas);
+  color: var(--ink);
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+}
+.ow-landing-nav-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 16px clamp(14px, 4vw, 32px) 8px;
+}
+.ow-landing-nav {
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px 8px 18px;
+  border-radius: 999px;
+  background: var(--glass-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--ow-shadow-med);
+}
+.ow-landing-links {
+  display: none;
+  align-items: center;
+  gap: 18px;
+}
+@media (min-width: 680px) {
+  .ow-landing-links {
+    display: inline-flex;
+  }
+}
+.ow-landing-links a {
+  color: var(--quiet);
+  text-decoration: none;
+  font: 500 13px var(--body);
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .ow-landing-links a:hover {
+    color: var(--ink);
+  }
+}
+.ow-landing-hero {
+  position: relative;
+  padding: clamp(44px, 7vw, 84px) clamp(16px, 4vw, 32px) clamp(40px, 6vw, 72px);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 20px;
+}
+.ow-landing-silk {
+  position: absolute;
+  inset: 12% 0 0 0;
+  width: 100%;
+  height: 76%;
+  pointer-events: none;
+  z-index: 0;
+}
+.ow-landing-eyebrow {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--page);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--ow-shadow-low);
+  font: 550 12px/1 var(--body);
+  color: var(--quiet);
+}
+.ow-landing-h1 {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  max-width: 15ch;
+  font: 700 clamp(38px, 6.2vw, 66px)/1.03 var(--heading);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.ow-landing-sub {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  max-width: 50ch;
+  font: 400 clamp(15px, 1.8vw, 18px)/1.55 var(--body);
+  color: var(--quiet);
+  text-wrap: pretty;
+}
+.ow-landing-ctas {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.ow-landing-preview {
+  position: relative;
+  z-index: 1;
+  width: min(740px, 100%);
+  margin-top: 14px;
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--page);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--ow-shadow-high);
+  text-align: left;
+  display: grid;
+  gap: 16px;
+}
+.ow-landing-preview-grid {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 640px) {
+  .ow-landing-preview-grid {
+    grid-template-columns: 1.2fr 0.8fr;
+  }
+}
+.ow-landing-features {
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto;
+  padding: clamp(32px, 5vw, 56px) clamp(16px, 4vw, 32px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+/* ── Disclosures, Keypad & Misc ──────────────────────────── */
+.ow-details {
+  border-block: 1px solid var(--rule);
+}
+.ow-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  cursor: pointer;
+  list-style: none;
+  font: 600 14px var(--body);
+  color: var(--ink);
+}
+.ow-details summary::-webkit-details-marker {
+  display: none;
+}
+.ow-details summary::after {
+  content: "+";
+  color: var(--quiet);
+  font-size: 18px;
+}
+.ow-details[open] summary::after {
+  content: "−";
+}
+
+.ow-img-outline {
+  outline: 1px solid var(--image-outline);
+  outline-offset: -1px;
+  border-radius: var(--ow-radius-control);
+}
+
+.ow-muted {
+  color: var(--quiet);
+}
+.ow-tabular {
+  font-variant-numeric: tabular-nums;
+}
+.ow-balance-wrap {
+  text-wrap: balance;
+}
+.ow-pretty {
+  text-wrap: pretty;
+}
+
+.ow-danger-divider {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  justify-content: center;
+}
+
+.ow-keypad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.ow-keypad button {
+  min-height: 48px;
+  border: 1px solid var(--card-edge);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 18px var(--heading);
+  cursor: pointer;
+  transition-property: background-color, scale;
+  transition-duration: var(--ow-fast);
+}
+.ow-keypad button:active {
+  scale: 0.96;
+}
+.ow-keypad button.op {
+  background: color-mix(in srgb, var(--ink) 8%, var(--surface));
+}
+.ow-keypad button.span-all {
+  grid-column: 1 / -1;
+}
+
+.ow-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+  text-align: left;
+  font: 500 15px var(--body);
+  cursor: pointer;
+  border-radius: 8px;
+}
+@media (hover: hover) {
+  .ow-menu-row:hover {
+    background: var(--surface);
+  }
+}
+
+.ow-settings-grid {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+@media (min-width: 860px) {
+  .ow-settings-grid {
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+    gap: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .ow-header,
+  .ow-footer,
+  .ow-dock-wrap,
+  .ow-no-print,
+  nav[aria-label] {
+    display: none !important;
+  }
+  body,
+  .ow-page-card,
+  .ow-surface-card {
+    background: #ffffff !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+    border-color: #d1d1d1 !important;
+  }
+  .ow-main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+}

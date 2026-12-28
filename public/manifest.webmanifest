@@ -1,0 +1,37 @@
+{
+  "name": "OpenWalley",
+  "short_name": "OpenWalley",
+  "description": "Local-first personal finance ledger that works offline.",
+  "start_url": "/home.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#171717",
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Add expense", "short_name": "Expense", "url": "/home.html#new-expense", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Add income", "short_name": "Income", "url": "/home.html#new-income", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Scan card", "short_name": "Scan", "url": "/screens.html#72", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "share_target": {
+    "action": "/home.html",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text"
+    }
+  },
+  "file_handlers": [
+    {
+      "action": "/screens.html#68",
+      "accept": { "text/csv": [".csv"], "application/json": [".json"] }
+    },
+    {
+      "action": "/screens.html#193",
+      "accept": { "application/octet-stream": [".owbak"] }
+    }
+  ]
+}

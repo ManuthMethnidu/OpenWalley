@@ -1,5 +1,8 @@
 .vercel/
+.next/
+out/
 node_modules/
+tsconfig.tsbuildinfo
 
 # Original phone reference captures
 /SS/
