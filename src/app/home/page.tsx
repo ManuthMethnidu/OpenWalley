@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -67,6 +67,42 @@ export default function HomePage() {
   const [detailRecord, setDetailRecord] = useState<LedgerRecord | null>(null);
   const [paydayDay, setPaydayDay] = useState(1);
   const [status, setStatus] = useState("");
+  const recordsRef = useRef<HTMLElement>(null);
+
+  const scrollToRecords = (smooth = true) => {
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        recordsRef.current?.scrollIntoView({ behavior: smooth && !reduce ? "smooth" : "auto", block: "start" });
+      });
+    });
+  };
+
+  const scrollToTop = () => {
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  };
+
+  const openRecordsView = () => {
+    setExpanded(true);
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set("view", "records");
+      history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    } catch {}
+    scrollToRecords(true);
+  };
+
+  const openHomeView = () => {
+    setExpanded(false);
+    try {
+      const url = new URL(location.href);
+      url.searchParams.delete("view");
+      if (url.hash === "#records") url.hash = "";
+      history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    } catch {}
+    scrollToTop();
+  };
 
   useEffect(() => {
     try {
@@ -78,7 +114,10 @@ export default function HomePage() {
   useEffect(() => {
     const syncUrlState = () => {
       const qs = new URLSearchParams(location.search);
-      if (qs.get("view") === "records" || location.hash === "#records") setExpanded(true);
+      if (qs.get("view") === "records" || location.hash === "#records") {
+        setExpanded(true);
+        scrollToRecords(false);
+      }
       const sharedText = [qs.get("share_title") || "", qs.get("share_text") || ""].filter(Boolean).join(" ").trim();
       if (sharedText) {
         const parsed = parseBankSms(sharedText);
@@ -122,9 +161,28 @@ export default function HomePage() {
       }
     };
     syncUrlState();
+    const onShowRecords = () => openRecordsView();
+    const onShowHome = () => openHomeView();
     window.addEventListener("hashchange", syncUrlState);
-    return () => window.removeEventListener("hashchange", syncUrlState);
+    window.addEventListener("popstate", syncUrlState);
+    window.addEventListener("ow:show-records", onShowRecords);
+    window.addEventListener("ow:show-home", onShowHome);
+    return () => {
+      window.removeEventListener("hashchange", syncUrlState);
+      window.removeEventListener("popstate", syncUrlState);
+      window.removeEventListener("ow:show-records", onShowRecords);
+      window.removeEventListener("ow:show-home", onShowHome);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const qs = new URLSearchParams(location.search);
+    if (qs.get("view") === "records" || location.hash === "#records") {
+      setExpanded(true);
+      scrollToRecords(true);
+    }
+  }, [ready]);
 
   const balances = useMemo(
     () => computeBalances(records, preferences.accounts),
@@ -394,7 +452,13 @@ export default function HomePage() {
             transition={{ duration: 0.3, delay: 0.05, ease: [0.2, 0, 0, 1] }}
           >
             {/* Card 4: Recent / All Records */}
-            <section className="ow-page-card" aria-labelledby="records-title" style={{ display: "grid", gap: 12 }}>
+            <section
+              ref={recordsRef}
+              id="records"
+              className="ow-page-card"
+              aria-labelledby="records-title"
+              style={{ display: "grid", gap: 12, scrollMarginTop: 88 }}
+            >
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                 <h2 id="records-title" style={{ margin: 0, font: "600 18px var(--heading)", letterSpacing: "-0.02em" }}>
                   {expanded ? "All records" : "Recent records"}
@@ -585,7 +649,8 @@ export default function HomePage() {
 
       <FloatingDock
         active={expanded ? "records" : "home"}
-        onRecordsClick={() => setExpanded((v) => !v)}
+        onHomeClick={openHomeView}
+        onRecordsClick={openRecordsView}
         onNewRecord={() => {
           setEditingRecord(null);
           setEntryOpenSms(false);

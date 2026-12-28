@@ -45,11 +45,17 @@ export function AppHeader({
       }
     };
     sync();
+    const onShowRecords = () => setActive("records");
+    const onShowHome = () => setActive("home");
     window.addEventListener("hashchange", sync);
     window.addEventListener("popstate", sync);
+    window.addEventListener("ow:show-records", onShowRecords);
+    window.addEventListener("ow:show-home", onShowHome);
     return () => {
       window.removeEventListener("hashchange", sync);
       window.removeEventListener("popstate", sync);
+      window.removeEventListener("ow:show-records", onShowRecords);
+      window.removeEventListener("ow:show-home", onShowHome);
     };
   }, []);
 
@@ -77,6 +83,14 @@ export function AppHeader({
               aria-current={active === item.key ? "page" : undefined}
               onClick={(e) => {
                 if (item.hash) navigateScreens(e, item.hash);
+                else if (
+                  typeof window !== "undefined" &&
+                  (location.pathname === "/home" || location.pathname === "/home.html") &&
+                  (item.key === "records" || item.key === "home")
+                ) {
+                  e.preventDefault();
+                  window.dispatchEvent(new CustomEvent(item.key === "records" ? "ow:show-records" : "ow:show-home"));
+                }
                 setActive(item.key);
               }}
             >

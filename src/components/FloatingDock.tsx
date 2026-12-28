@@ -29,6 +29,7 @@ function gotoScreensHash(e: React.MouseEvent, h: string) {
 
 export function FloatingDock({
   active = "home",
+  onHomeClick,
   onRecordsClick,
   onNewRecord,
   onUseTemplate,
@@ -37,6 +38,7 @@ export function FloatingDock({
   onScanReceipt,
 }: {
   active?: "home" | "records" | "stats" | "settings" | "none";
+  onHomeClick?: () => void;
   onRecordsClick?: () => void;
   onNewRecord: () => void;
   onUseTemplate?: (t: any) => void;
@@ -144,12 +146,27 @@ export function FloatingDock({
       </AnimatePresence>
 
       <nav className="ow-dock" aria-label="Quick dock">
-        <Link href="/home" className="ow-dock-item" aria-label="Home" aria-current={active === "home" ? "page" : undefined}>
-          {active === "home" && (
-            <motion.span layoutId="ow-dock-active" className="ow-dock-active-bg" transition={{ type: "spring", duration: 0.36, bounce: 0 }} />
-          )}
-          <Home size={20} strokeWidth={active === "home" ? 2.15 : 1.75} />
-        </Link>
+        {onHomeClick ? (
+          <button
+            type="button"
+            className="ow-dock-item"
+            aria-label="Home"
+            aria-current={active === "home" ? "page" : undefined}
+            onClick={onHomeClick}
+          >
+            {active === "home" && (
+              <motion.span layoutId="ow-dock-active" className="ow-dock-active-bg" transition={{ type: "spring", duration: 0.36, bounce: 0 }} />
+            )}
+            <Home size={20} strokeWidth={active === "home" ? 2.15 : 1.75} />
+          </button>
+        ) : (
+          <Link href="/home" className="ow-dock-item" aria-label="Home" aria-current={active === "home" ? "page" : undefined}>
+            {active === "home" && (
+              <motion.span layoutId="ow-dock-active" className="ow-dock-active-bg" transition={{ type: "spring", duration: 0.36, bounce: 0 }} />
+            )}
+            <Home size={20} strokeWidth={active === "home" ? 2.15 : 1.75} />
+          </Link>
+        )}
 
         {onRecordsClick ? (
           <button

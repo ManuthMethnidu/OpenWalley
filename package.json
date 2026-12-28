@@ -1,6 +1,6 @@
 {
   "name": "openwalley",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "scripts": {
     "build:charts": "esbuild charts/geometry.ts --bundle --format=iife --global-name=BklitGeometry --minify --outfile=design/screens/vendor/chart-geometry.js",

@@ -1,6 +1,6 @@
 import type { DeviceProfile, LedgerPreferences, LedgerRecord, QuickLinksState, ScreenState } from "./types";
 
-export const APP_VERSION = process.env.NEXT_PUBLIC_OW_VERSION || "2.2";
+export const APP_VERSION = process.env.NEXT_PUBLIC_OW_VERSION || "2.3";
 export const DRAFT_STORE_KEY = "openwalley-local-ledger-v1";
 export const PROFILE_KEY = `${DRAFT_STORE_KEY}-profile`;
 export const PREFERENCE_KEY = `${DRAFT_STORE_KEY}-preferences`;
